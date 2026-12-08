@@ -66,6 +66,10 @@ Events sent from `public/main.js` (every event also carries `page_language`: `en
 Page views, scrolls, outbound clicks and form starts come from GA4 enhanced
 measurement. Never send names, emails or phone numbers to GA.
 
+In GA (Admin → Events), `generate_lead`, `contact_phone`, `contact_sms` and
+`contact_email` are key events with no default value (the create form saves $1
+anyway; reset it under each event's ⋮ → Set default key event value).
+
 ## Domain and DNS (done 2026-11-18)
 
 - Registrar: GoDaddy. Nameservers changed there to
