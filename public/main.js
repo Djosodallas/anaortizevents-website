@@ -19,6 +19,22 @@ const L = ES ? {
   f: { name: 'Name', type: 'Event type', quince: 'Couple / quinceañera', email: 'Email', phone: 'Phone', date: 'Event date', venue: 'Venue', subject: 'Event inquiry' },
 };
 
+// Google Analytics events. The GA4 tag itself is in <head> (see build.mjs).
+// Fire-and-forget: never delays a tap or the form.
+function track(name, params = {}) {
+  if (typeof window.gtag === 'function') window.gtag('event', name, { page_language: ES ? 'es' : 'en', ...params });
+}
+
+// Taps on Ana's own phone, text and email links (vendors' numbers are not counted).
+const CONTACT = { tel: 'contact_phone', sms: 'contact_sms', mailto: 'contact_email' };
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="tel:+14699704473"], a[href^="sms:+14699704473"], a[href^="mailto:anaortizevents@gmail.com"]');
+  if (!a) return;
+  track(CONTACT[a.protocol.slice(0, -1)], {
+    link_location: a.closest('.site-footer') ? 'footer' : a.closest('.hero-actions') ? 'hero' : 'page_body',
+  });
+});
+
 // Mobile menu
 const toggle = document.querySelector('.menu-toggle');
 const nav = document.getElementById('site-nav');
@@ -66,6 +82,7 @@ if (form) {
       });
       const out = await res.json().catch(() => ({}));
       if (res.ok && out.ok) {
+        track('generate_lead', { lead_type: 'contact_form', inquiry_type: d.type });
         form.innerHTML = `<div class="form-success" role="status" tabindex="-1"><h2>${L.thanks(escapeHtml(d.name.split(' ')[0]))}</h2><p>${L.got(escapeHtml(d.email))}</p></div>`;
         form.querySelector('.form-success').focus();
         return;

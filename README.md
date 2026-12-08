@@ -49,6 +49,23 @@ hidden `company` field and a 3-second minimum fill time. If sending fails, the
 form offers a pre-filled mailto link instead. The email notes the event type
 (wedding, quinceañera or other) and whether it came from the Spanish site.
 
+## Analytics
+
+Google Analytics 4: account "Ana Ortiz Events", property "anaortiz.events",
+measurement ID `G-40KE881QG1` (set as `GA_ID` in `build.mjs`, which puts the tag in
+every page's `<head>`). gtag.js loads only on `www.anaortiz.events`, so local
+previews send nothing; locally, events still show up in `window.dataLayer`.
+
+Events sent from `public/main.js` (every event also carries `page_language`: `en` or `es`):
+
+| Event | When | Params |
+|---|---|---|
+| `generate_lead` | The inquiry form was sent successfully | `lead_type: contact_form`, `inquiry_type`: `wedding`, `quinceanera` or `other` |
+| `contact_phone` / `contact_sms` / `contact_email` | A tap on Ana's own call, text or email link (vendors' numbers don't count) | `link_location`: `hero`, `page_body` or `footer` |
+
+Page views, scrolls, outbound clicks and form starts come from GA4 enhanced
+measurement. Never send names, emails or phone numbers to GA.
+
 ## Domain and DNS (done 2026-11-18)
 
 - Registrar: GoDaddy. Nameservers changed there to

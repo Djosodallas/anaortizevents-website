@@ -10,6 +10,15 @@ import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const SITE = 'https://www.anaortiz.events';
+// Google Analytics 4: property "anaortiz.events" in the "Ana Ortiz Events" GA account.
+// gtag.js loads only on the live host, so local previews send nothing; gtag() still
+// queues into window.dataLayer there, which is how to check events locally.
+const GA_ID = 'G-40KE881QG1';
+const ANALYTICS = `<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());gtag('config','${GA_ID}');
+if(location.hostname==='${new URL(SITE).hostname}'){const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.append(s);}
+</script>`;
 const root = new URL('.', import.meta.url).pathname;
 const dist = join(root, 'dist');
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -145,6 +154,7 @@ function head(lang, { title, description, path, alt, noindex, extra = '', ogtype
     .replace('href="/styles.css"', `href="/styles.css?v=${ASSET_V.css}"`)
     .replace('src="/main.js"', `src="/main.js?v=${ASSET_V.js}"`)
     .replace('{{htmllang}}', L.html)
+    .replace('{{analytics}}', ANALYTICS)
     .replaceAll('{{title}}', esc(title))
     .replaceAll('{{description}}', esc(description))
     .replaceAll('{{canonical}}', canonical)
