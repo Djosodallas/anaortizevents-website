@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "public/styles.css"
+        ],
+        "createdAt": "2026-12-08T04:17:39.379Z",
+        "reason": "user confirmed 2026-12-07: keep the rosa left accent on .vendor cards as designed"
+      }
+    ]
+  }
+}
