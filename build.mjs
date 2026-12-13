@@ -73,6 +73,7 @@ cpSync(join(root, 'public'), dist, { recursive: true });
 
 const sitemap = []; // { loc, alt, lang, lastmod }
 const pages = []; // for llms.txt
+const privatePages = []; // noindex pages: not in the sitemap, but their twin must exist
 const TODAY = new Date().toISOString().slice(0, 10);
 const strip = (h) =>
   String(h)
@@ -303,9 +304,12 @@ for (const lang of ['en', 'es']) {
     const m = html.match(/<!--@head (.*?)-->/s);
     const a = Object.fromEntries([...m[1].matchAll(/(\w+)="([^"]*)"/g)].map((x) => [x[1], x[2].replace(/&amp;/g, '&')]));
     const is404 = nav === '404';
+    // Private pages (client onboarding): `noindex="true"` keeps them out of search,
+    // the sitemap and llms.txt. They are still built and still need an EN/ES twin.
+    const hidden = is404 || a.noindex === 'true';
     const graph = [];
     const home = lang === 'en' ? '/' : '/es';
-    if (a.path !== home && !is404) graph.push(crumbs([[lang === 'es' ? 'Inicio' : 'Home', home], [a.title.split(' | ')[0], a.path]]));
+    if (a.path !== home && !hidden) graph.push(crumbs([[lang === 'es' ? 'Inicio' : 'Home', home], [a.title.split(' | ')[0], a.path]]));
     // FAQ blocks (<details><summary>Q</summary><p>A</p></details>) become FAQPage data.
     const faqs = [...html.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)];
     if (faqs.length) {
@@ -315,13 +319,14 @@ for (const lang of ['en', 'es']) {
         mainEntity: faqs.map((f) => ({ '@type': 'Question', name: strip(f[1]), acceptedAnswer: { '@type': 'Answer', text: strip(f[2]) } })),
       });
     }
-    pages.push({ lang, path: a.path, title: a.title, description: a.description, text: is404 ? '' : strip(html.replace(/<script[\s\S]*?<\/script>/g, '')) });
+    if (is404 || a.noindex !== 'true') pages.push({ lang, path: a.path, title: a.title, description: a.description, text: hidden ? '' : strip(html.replace(/<script[\s\S]*?<\/script>/g, '')) });
     html = html
-      .replace(m[0], head(lang, { ...a, noindex: is404, graph }))
+      .replace(m[0], head(lang, { ...a, noindex: hidden, graph }))
       .replace('<!--@header-->', header(lang, nav, a.alt))
       .replace('<!--@footer-->', footer(lang));
     write(a.path, html);
-    if (!is404) sitemap.push({ loc: a.path, alt: a.alt, lang });
+    if (!hidden) sitemap.push({ loc: a.path, alt: a.alt, lang });
+    else if (!is404) privatePages.push({ loc: a.path, alt: a.alt });
   }
 }
 
@@ -554,8 +559,8 @@ writeFileSync(
 );
 
 // ---------- Checks: every alt link must exist ----------
-const built = new Set(sitemap.map((s) => s.loc));
-const broken = sitemap.filter((s) => s.alt && !built.has(s.alt));
+const built = new Set([...sitemap, ...privatePages].map((s) => s.loc));
+const broken = [...sitemap, ...privatePages].filter((s) => s.alt && !built.has(s.alt));
 if (broken.length) {
   console.error('Missing language twins:\n' + broken.map((b) => `  ${b.loc} → ${b.alt}`).join('\n'));
   process.exit(1);

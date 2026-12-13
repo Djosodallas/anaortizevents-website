@@ -49,6 +49,17 @@ hidden `company` field and a 3-second minimum fill time. If sending fails, the
 form offers a pre-filled mailto link instead. The email notes the event type
 (wedding, quinceañera or other) and whether it came from the Spanish site.
 
+## Client onboarding form
+
+`/onboarding` and `/es/bienvenida` (also reachable at `/client-portal`) are for booked
+clients: event details, day-of contact, wedding party or court, vendors, must-have
+moments and notes. They post to `POST /api/onboarding` (worker.js), which emails Ana the
+same way as the contact form, sectioned, with Reply-To set to the client. The pages
+use `noindex="true"` in their `<!--@head-->` line, so they stay out of search, the
+sitemap and llms.txt, and are not linked from the nav: send the link to clients.
+The form reuses the contact form's handler in `public/main.js`. Edit the fields in the
+two page files and in `ONBOARDING_LIMITS` / `handleOnboarding` in worker.js.
+
 ## Analytics
 
 Google Analytics 4: account "Ana Ortiz Events", property "anaortiz.events",
@@ -62,6 +73,8 @@ Events sent from `public/main.js` (every event also carries `page_language`: `en
 |---|---|---|
 | `generate_lead` | The inquiry form was sent successfully | `lead_type: contact_form`, `inquiry_type`: `wedding`, `quinceanera` or `other` |
 | `contact_phone` / `contact_sms` / `contact_email` | A tap on Ana's own call, text or email link (vendors' numbers don't count) | `link_location`: `hero`, `page_body` or `footer` |
+
+The onboarding form sends `client_onboarding` (param `inquiry_type`) on success; it is not a key event.
 
 Page views, scrolls, outbound clicks and form starts come from GA4 enhanced
 measurement. Never send names, emails or phone numbers to GA.

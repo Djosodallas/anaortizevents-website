@@ -7,7 +7,9 @@ const L = ES ? {
   got: (e) => `Ana ya tiene tus datos y te responderá a ${e} con su disponibilidad y una cotización. ¿La necesitas antes? Llama o manda mensaje al 469-970-4473.`,
   failed: 'Tu mensaje no se envió. <a href="#" class="mailto-fallback">Envíalo desde tu app de correo</a> o llama al 469-970-4473.',
   locale: 'es-MX',
-  f: { name: 'Nombre', type: 'Tipo de evento', quince: 'Novios / quinceañera', email: 'Correo', phone: 'Teléfono', date: 'Fecha del evento', venue: 'Salón', subject: 'Consulta de evento' },
+  missingOnb: (m) => `Agrega ${m} para enviar el formulario.`,
+  gotOnb: (e) => `Ana ya tiene los datos de su evento y se pondrá en contacto contigo en ${e} para los siguientes pasos. ¿Algo urgente? Llama o manda mensaje al 469-970-4473.`,
+  f: { name: 'Nombre', type: 'Tipo de evento', quince: 'Novios / quinceañera', email: 'Correo', phone: 'Teléfono', date: 'Fecha del evento', venue: 'Salón', subject: 'Consulta de evento', onbSubject: 'Formulario de bienvenida' },
 } : {
   close: 'Close', menu: 'Menu', sending: 'Sending…', send: 'Send to Ana',
   missing: (m) => `Add your ${m} so Ana can check her calendar.`,
@@ -16,7 +18,9 @@ const L = ES ? {
   got: (e) => `Ana has your details and will get back to you at ${e} with availability and pricing. Need her sooner? Call or text 469-970-4473.`,
   failed: 'Your message didn’t go through. <a href="#" class="mailto-fallback">Send it from your email app instead</a> or call 469-970-4473.',
   locale: 'en-US',
-  f: { name: 'Name', type: 'Event type', quince: 'Couple / quinceañera', email: 'Email', phone: 'Phone', date: 'Event date', venue: 'Venue', subject: 'Event inquiry' },
+  missingOnb: (m) => `Add your ${m} to send the form.`,
+  gotOnb: (e) => `Ana has your event details and will reach out at ${e} with next steps. Anything urgent? Call or text 469-970-4473.`,
+  f: { name: 'Name', type: 'Event type', quince: 'Couple / quinceañera', email: 'Email', phone: 'Phone', date: 'Event date', venue: 'Venue', subject: 'Event inquiry', onbSubject: 'Client onboarding form' },
 };
 
 // Google Analytics events. The GA4 tag itself is in <head> (see build.mjs).
@@ -48,8 +52,10 @@ if (toggle && nav) {
 
 // Inquiry form: validates, then posts to /api/inquiry, which emails Ana.
 // If sending fails, falls back to opening the visitor's email app pre-filled.
-const form = document.getElementById('inquiry');
+// The client onboarding form (/onboarding, /es/bienvenida) reuses this handler and posts to /api/onboarding.
+const form = document.getElementById('inquiry') || document.getElementById('onboarding');
 if (form) {
+  const onboarding = form.id === 'onboarding';
   const error = form.querySelector('.form-error');
   const started = Date.now();
   form.addEventListener('submit', async (e) => {
@@ -64,7 +70,7 @@ if (form) {
       }
     });
     if (missing.length) {
-      error.textContent = L.missing(missing.join(L.and));
+      error.textContent = (onboarding ? L.missingOnb : L.missing)(missing.join(L.and));
       error.hidden = false;
       form.querySelector('[aria-invalid="true"]').focus();
       return;
@@ -75,15 +81,16 @@ if (form) {
     button.disabled = true;
     button.textContent = L.sending;
     try {
-      const res = await fetch('/api/inquiry', {
+      const res = await fetch(form.dataset.endpoint || '/api/inquiry', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...d, lang: ES ? 'es' : 'en', elapsed: Date.now() - started }),
       });
       const out = await res.json().catch(() => ({}));
       if (res.ok && out.ok) {
-        track('generate_lead', { lead_type: 'contact_form', inquiry_type: d.type });
-        form.innerHTML = `<div class="form-success" role="status" tabindex="-1"><h2>${L.thanks(escapeHtml(d.name.split(' ')[0]))}</h2><p>${L.got(escapeHtml(d.email))}</p></div>`;
+        if (onboarding) track('client_onboarding', { inquiry_type: d.type });
+        else track('generate_lead', { lead_type: 'contact_form', inquiry_type: d.type });
+        form.innerHTML = `<div class="form-success" role="status" tabindex="-1"><h2>${L.thanks(escapeHtml(d.name.split(' ')[0]))}</h2><p>${(onboarding ? L.gotOnb : L.got)(escapeHtml(d.email))}</p></div>`;
         form.querySelector('.form-success').focus();
         return;
       }
@@ -99,8 +106,13 @@ if (form) {
     button.textContent = L.send;
     error.innerHTML = L.failed;
     error.hidden = false;
+    // Onboarding has many fields: the fallback email carries every filled-in answer, labelled.
+    const labelOf = (el) => el.closest('.field').querySelector('span').firstChild.textContent.trim();
+    const answers = onboarding
+      ? [...form.elements].filter((el) => el.name && d[el.name]).map((el) => `${labelOf(el)}: ${el.tagName === 'SELECT' ? el.selectedOptions[0].textContent : d[el.name]}`)
+      : null;
     const date = d.date ? new Date(d.date + 'T12:00').toLocaleDateString(L.locale, { dateStyle: 'long' }) : '';
-    const lines = [
+    const lines = answers || [
       `${L.f.name}: ${d.name}`,
       d.type ? `${L.f.type}: ${form.querySelector('[name=type] option:checked').textContent}` : null,
       d.quince ? `${L.f.quince}: ${d.quince}` : null,
@@ -111,7 +123,7 @@ if (form) {
     ].filter(Boolean);
     if (d.message) lines.push('', d.message);
     const body = lines.join('\n');
-    const subject = `${L.f.subject}: ${date}`;
+    const subject = `${onboarding ? L.f.onbSubject : L.f.subject}: ${date}`;
     error.querySelector('.mailto-fallback').href = `mailto:anaortizevents@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
 }

@@ -315,6 +315,10 @@ p { margin: 0 0 1em; }
 .form-error { color: #b3261e; font-weight: 500; margin: 0; }
 .inquiry .btn { justify-self: start; }
 .form-hint { color: var(--muted); font-size: .92rem; margin: 0; }
+.onboarding fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 22px 0 0; display: grid; gap: 18px; min-width: 0; }
+.onboarding legend { font-family: inherit; font-size: 1.35rem; padding: 0 12px 0 0; color: var(--plum); }
+.onboarding fieldset:first-of-type { border-top: 0; padding-top: 0; }
+.field textarea { resize: vertical; }
 .contact-side { display: grid; gap: 20px; }
 .contact-card { background: var(--plum); color: #fff; border-radius: 16px; padding: 28px; }
 .contact-card h2 { font-size: 1.6rem; font-weight: 400; margin-bottom: 16px; }

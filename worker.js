@@ -1,4 +1,4 @@
-// Serves the static site and handles POST /api/inquiry by emailing Ana.
+// Serves the static site and handles POST /api/inquiry and POST /api/onboarding by emailing Ana.
 // Email goes out through Cloudflare Email Routing's send_email binding (INQUIRY_EMAIL),
 // from inquiries@anaortiz.events to the verified address anaortizevents@gmail.com.
 import { EmailMessage } from 'cloudflare:email';
@@ -6,6 +6,11 @@ import { EmailMessage } from 'cloudflare:email';
 const TO = 'anaortizevents@gmail.com';
 const FROM = 'inquiries@anaortiz.events';
 const CANONICAL_HOST = 'www.anaortiz.events';
+const ONBOARDING_LIMITS = {
+  type: 20, name: 120, partner: 120, email: 200, phone: 40, contact_pref: 20, language: 20,
+  date: 20, venue: 200, ceremony: 200, start: 10, end: 10, guests: 10,
+  contact2: 300, party: 600, vendors: 3000, moments: 3000, notes: 4000,
+};
 const LIMITS = { type: 20, name: 120, quince: 120, email: 200, phone: 40, date: 20, venue: 200, message: 4000 };
 
 export default {
@@ -20,9 +25,9 @@ export default {
       url.port = '';
       return Response.redirect(url.toString(), 301);
     }
-    if (url.pathname === '/api/inquiry') {
+    if (url.pathname === '/api/inquiry' || url.pathname === '/api/onboarding') {
       if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405);
-      return handleInquiry(request, env);
+      return url.pathname === '/api/inquiry' ? handleInquiry(request, env) : handleOnboarding(request, env);
     }
     return env.ASSETS.fetch(request);
   },
@@ -77,6 +82,79 @@ async function handleInquiry(request, env) {
     text: lines.join('\r\n'),
   });
 
+  try {
+    await env.INQUIRY_EMAIL.send(new EmailMessage(FROM, TO, raw));
+  } catch (err) {
+    console.error('send_email failed', err && err.message);
+    return json({ error: 'The message could not be sent.' }, 502);
+  }
+  return json({ ok: true });
+}
+
+// Client onboarding form (/onboarding, /es/bienvenida): booked clients send the details
+// Ana needs to run their day. Emailed to Ana the same way as an inquiry.
+async function handleOnboarding(request, env) {
+  let data;
+  try {
+    data = await request.json();
+  } catch {
+    return json({ error: 'The form data could not be read.' }, 400);
+  }
+  if (data.company) return json({ ok: true });
+  if (Number(data.elapsed) < 3000) return json({ ok: true });
+
+  const f = {};
+  for (const [key, max] of Object.entries(ONBOARDING_LIMITS)) {
+    f[key] = String(data[key] ?? '').trim().slice(0, max);
+  }
+  const es = data.lang === 'es';
+  const missing = ['name', 'email', 'type', 'date'].filter((k) => !f[k]);
+  if (missing.length) return json({ error: es ? 'Agrega tu nombre, correo, tipo de evento y fecha.' : `Add your ${missing.join(', ')}.` }, 400);
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(f.email)) return json({ error: es ? 'Revisa tu correo electrónico.' : 'Check the email address.' }, 400);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return json({ error: es ? 'Revisa la fecha del evento.' : 'Check the event date.' }, 400);
+
+  const kind = { wedding: 'Wedding', quinceanera: 'Quinceañera', other: 'Event' }[f.type] || 'Event';
+  const prettyDate = new Date(`${f.date}T12:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+  const pref = { call: 'Call', text: 'Text', email: 'Email' }[f.contact_pref];
+  const lang = { en: 'English', es: 'Spanish', both: 'English and Spanish' }[f.language];
+  const section = (title, rows) => {
+    const body = rows.filter(Boolean);
+    return body.length ? ['', `— ${title} —`, ...body] : [];
+  };
+  const row = (label, value) => (value ? `${label}: ${value}` : null);
+  const block = (label, value) => (value ? `${label}:\n${value}` : null);
+  const lines = [
+    `Client onboarding form from anaortiz.events (${kind.toLowerCase()}, ${prettyDate})`,
+    ...section('About them', [
+      row('Name', f.name), row('Couple / quinceañera', f.partner), row('Email', f.email), row('Phone', f.phone),
+      row('Best way to reach them', pref), row('Language', lang),
+      row('Form submitted from', es ? 'the Spanish site' : 'the English site'),
+    ]),
+    ...section('The event', [
+      row('Event type', kind), row('Event date', prettyDate), row('Venue', f.venue),
+      row('Ceremony location (if different)', f.ceremony), row('Start time', f.start), row('End time', f.end),
+      row('Expected guests', f.guests),
+    ]),
+    ...section('Day-of people', [
+      block('Another person Ana can reach on the day', f.contact2),
+      block('Wedding party / court', f.party),
+    ]),
+    ...section('Vendors', [block('Vendors and their contact info', f.vendors)]),
+    ...section('Their day', [
+      block('Traditions and must-have moments', f.moments),
+      block('Anything else Ana should know', f.notes),
+    ]),
+    '',
+    'Reply to this email to answer them directly.',
+  ];
+
+  const raw = buildMime({
+    from: `Ana Ortiz Events Website <${FROM}>`,
+    to: TO,
+    replyTo: `${sanitizeHeader(f.name)} <${f.email}>`,
+    subject: `Onboarding form: ${f.name}, ${kind.toLowerCase()} ${prettyDate}`,
+    text: lines.join('\r\n'),
+  });
   try {
     await env.INQUIRY_EMAIL.send(new EmailMessage(FROM, TO, raw));
   } catch (err) {
