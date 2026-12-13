@@ -7,9 +7,9 @@ const L = ES ? {
   got: (e) => `Ana ya tiene tus datos y te responderá a ${e} con su disponibilidad y una cotización. ¿La necesitas antes? Llama o manda mensaje al 469-970-4473.`,
   failed: 'Tu mensaje no se envió. <a href="#" class="mailto-fallback">Envíalo desde tu app de correo</a> o llama al 469-970-4473.',
   locale: 'es-MX',
-  missingOnb: (m) => `Agrega ${m} para enviar el formulario.`,
-  gotOnb: (e) => `Ana ya tiene los datos de su evento y se pondrá en contacto contigo en ${e} para los siguientes pasos. ¿Algo urgente? Llama o manda mensaje al 469-970-4473.`,
-  f: { name: 'Nombre', type: 'Tipo de evento', quince: 'Novios / quinceañera', email: 'Correo', phone: 'Teléfono', date: 'Fecha del evento', venue: 'Salón', subject: 'Consulta de evento', onbSubject: 'Formulario de bienvenida' },
+  missingOnb: (m) => `Completa los campos obligatorios: ${m}.`,
+  gotOnb: (e) => `Ana ya tiene los datos de la presentación y te escribirá a ${e} si necesita algo más. ¿Algo urgente? Llama o manda mensaje al 469-970-4473.`,
+  f: { name: 'Nombre', type: 'Tipo de evento', quince: 'Novios / quinceañera', email: 'Correo', phone: 'Teléfono', date: 'Fecha del evento', venue: 'Salón', subject: 'Consulta de evento', onbSubject: 'Formulario de presentación' },
 } : {
   close: 'Close', menu: 'Menu', sending: 'Sending…', send: 'Send to Ana',
   missing: (m) => `Add your ${m} so Ana can check her calendar.`,
@@ -18,9 +18,9 @@ const L = ES ? {
   got: (e) => `Ana has your details and will get back to you at ${e} with availability and pricing. Need her sooner? Call or text 469-970-4473.`,
   failed: 'Your message didn’t go through. <a href="#" class="mailto-fallback">Send it from your email app instead</a> or call 469-970-4473.',
   locale: 'en-US',
-  missingOnb: (m) => `Add your ${m} to send the form.`,
-  gotOnb: (e) => `Ana has your event details and will reach out at ${e} with next steps. Anything urgent? Call or text 469-970-4473.`,
-  f: { name: 'Name', type: 'Event type', quince: 'Couple / quinceañera', email: 'Email', phone: 'Phone', date: 'Event date', venue: 'Venue', subject: 'Event inquiry', onbSubject: 'Client onboarding form' },
+  missingOnb: (m) => `Complete the required fields: ${m}.`,
+  gotOnb: (e) => `Ana has the presentation details and will reach out at ${e} if she needs anything else. Anything urgent? Call or text 469-970-4473.`,
+  f: { name: 'Name', type: 'Event type', quince: 'Couple / quinceañera', email: 'Email', phone: 'Phone', date: 'Event date', venue: 'Venue', subject: 'Event inquiry', onbSubject: 'Quinceañera presentation form' },
 };
 
 // Google Analytics events. The GA4 tag itself is in <head> (see build.mjs).
@@ -52,10 +52,10 @@ if (toggle && nav) {
 
 // Inquiry form: validates, then posts to /api/inquiry, which emails Ana.
 // If sending fails, falls back to opening the visitor's email app pre-filled.
-// The client onboarding form (/onboarding, /es/bienvenida) reuses this handler and posts to /api/onboarding.
-const form = document.getElementById('inquiry') || document.getElementById('onboarding');
+// The quinceañera presentation form (/client-portal, /es/portal-de-clientes) reuses this handler and posts to /api/presentation.
+const form = document.getElementById('inquiry') || document.getElementById('presentation');
 if (form) {
-  const onboarding = form.id === 'onboarding';
+  const onboarding = form.id === 'presentation';
   const error = form.querySelector('.form-error');
   const started = Date.now();
   form.addEventListener('submit', async (e) => {
@@ -66,7 +66,7 @@ if (form) {
       input.setAttribute('aria-invalid', String(bad));
       if (bad) {
         const label = input.closest('.field').querySelector('span').firstChild.textContent.trim();
-        missing.push(ES ? ({ email: 'tu correo', date: 'la fecha del evento', type: 'el tipo de evento' }[input.name] || 'tu nombre') : label.toLowerCase());
+        missing.push(ES && !onboarding ? ({ email: 'tu correo', date: 'la fecha del evento', type: 'el tipo de evento' }[input.name] || 'tu nombre') : label.toLowerCase());
       }
     });
     if (missing.length) {
@@ -88,7 +88,7 @@ if (form) {
       });
       const out = await res.json().catch(() => ({}));
       if (res.ok && out.ok) {
-        if (onboarding) track('client_onboarding', { inquiry_type: d.type });
+        if (onboarding) track('presentation_form');
         else track('generate_lead', { lead_type: 'contact_form', inquiry_type: d.type });
         form.innerHTML = `<div class="form-success" role="status" tabindex="-1"><h2>${L.thanks(escapeHtml(d.name.split(' ')[0]))}</h2><p>${(onboarding ? L.gotOnb : L.got)(escapeHtml(d.email))}</p></div>`;
         form.querySelector('.form-success').focus();
@@ -123,7 +123,7 @@ if (form) {
     ].filter(Boolean);
     if (d.message) lines.push('', d.message);
     const body = lines.join('\n');
-    const subject = `${onboarding ? L.f.onbSubject : L.f.subject}: ${date}`;
+    const subject = onboarding ? `${L.f.onbSubject}: ${d.quince}` : `${L.f.subject}: ${date}`;
     error.querySelector('.mailto-fallback').href = `mailto:anaortizevents@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
 }
