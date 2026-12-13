@@ -2,6 +2,7 @@
 // Email goes out through Cloudflare Email Routing's send_email binding (INQUIRY_EMAIL),
 // from inquiries@anaortiz.events to the verified address anaortizevents@gmail.com.
 import { EmailMessage } from 'cloudflare:email';
+import { saveToDrive, driveConfigured } from './drive.js';
 
 const TO = 'anaortizevents@gmail.com';
 const FROM = 'inquiries@anaortiz.events';
@@ -167,6 +168,21 @@ async function handlePresentation(request, env) {
       .map(([key, label, , type]) => (type === 'area' ? `${label}:\n${f[key]}` : `${label}: ${f[key]}`));
     if (rows.length) lines.push('', `— ${title} —`, ...rows);
   }
+  // File it in Ana's Google Drive (folder named after the quinceañera). A Drive problem
+  // never loses the submission: the email below still goes out and says what happened.
+  if (driveConfigured(env)) {
+    try {
+      const drive = await saveToDrive(env, {
+        folderName: f.quince,
+        docTitle: `Presentation form ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+        html: presentationHtml(f, es),
+      });
+      lines.push('', `Google Drive folder: ${drive.folderUrl}`, `This form as a Google Doc: ${drive.docUrl}`);
+    } catch (err) {
+      console.error('drive failed', err && err.message);
+      lines.push('', 'Google Drive: this form could NOT be saved to Drive (the answers are above). Check the Drive connection.');
+    }
+  }
   lines.push('', 'Reply to this email to answer the main contact directly.');
 
   const raw = buildMime({
@@ -183,6 +199,16 @@ async function handlePresentation(request, env) {
     return json({ error: 'The message could not be sent.' }, 502);
   }
   return json({ ok: true });
+}
+
+function presentationHtml(f, es) {
+  const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const parts = [`<h1>Quinceañera presentation: ${e(f.quince)}</h1>`, `<p>Submitted ${new Date().toUTCString()} from the ${es ? 'Spanish' : 'English'} site.</p>`];
+  for (const [title, fields] of PRESENTATION) {
+    const rows = fields.filter(([key]) => f[key]).map(([key, label]) => `<p><b>${e(label)}</b><br>${e(f[key]).replace(/\n/g, '<br>')}</p>`);
+    if (rows.length) parts.push(`<h2>${e(title)}</h2>`, ...rows);
+  }
+  return `<html><body>${parts.join('')}</body></html>`;
 }
 
 function buildMime({ from, to, replyTo, subject, text }) {

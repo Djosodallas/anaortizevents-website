@@ -72,7 +72,9 @@ if (form) {
     if (missing.length) {
       error.textContent = (onboarding ? L.missingOnb : L.missing)(missing.join(L.and));
       error.hidden = false;
-      form.querySelector('[aria-invalid="true"]').focus();
+      const firstBad = form.querySelector('[aria-invalid="true"]');
+      form.dispatchEvent(new CustomEvent('showfield', { detail: firstBad }));
+      firstBad.focus();
       return;
     }
     error.hidden = true;
@@ -88,7 +90,7 @@ if (form) {
       });
       const out = await res.json().catch(() => ({}));
       if (res.ok && out.ok) {
-        if (onboarding) track('presentation_form');
+        if (onboarding) { track('presentation_form'); try { localStorage.removeItem('ao-presentation-draft'); } catch {} }
         else track('generate_lead', { lead_type: 'contact_form', inquiry_type: d.type });
         form.innerHTML = `<div class="form-success" role="status" tabindex="-1"><h2>${L.thanks(escapeHtml(d.name.split(' ')[0]))}</h2><p>${(onboarding ? L.gotOnb : L.got)(escapeHtml(d.email))}</p></div>`;
         form.querySelector('.form-success').focus();

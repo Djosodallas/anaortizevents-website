@@ -12,6 +12,9 @@
 /styles.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
+/wizard.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
 /main.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 

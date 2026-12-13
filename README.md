@@ -61,7 +61,35 @@ Song fields must be full http(s) links. The pages use `noindex="true"` in their
 `<!--@head-->` line, so they stay out of search, the sitemap and llms.txt, and are not in
 the nav: send the link to clients (the Squarespace page was password-protected; this one is
 not). To change a field, edit both page files and the `PRESENTATION` list in worker.js.
-The handler is shared with the contact form in `public/main.js`.
+The form is a guided, one-step-at-a-time experience (`public/wizard.js`, styles at the
+end of `styles.css`); without JavaScript it falls back to one long page that still submits.
+Answers autosave in the visitor's browser so a family can leave and come back. The handler
+that sends it is shared with the contact form in `public/main.js`.
+
+### Google Drive filing
+
+On each submission the worker (`drive.js`) also files the answers in Ana's Google Drive:
+a folder named after the quinceañera inside one shared parent folder (reused if it already
+exists), with the answers as a Google Doc inside it. The Drive link goes in Ana's email. If
+Drive fails, the email still goes out and says so. Drive is skipped until these are set.
+Access is a Google service account that Ana shares ONE folder with (Editor), so the site
+can see that folder and nothing else in her Drive.
+
+One-time setup:
+1. console.cloud.google.com → new project → enable the **Google Drive API**.
+2. IAM & Admin → Service Accounts → create one (e.g. `anaortiz-site`) → Keys → Add key →
+   JSON. Keep that file private; never commit it.
+3. In Ana's Google Drive create a folder (e.g. "Clients"), Share it with the service
+   account's email as **Editor**. Copy the folder id from its URL (`…/folders/<ID>`).
+4. Set the config (account djosito214):
+   ```bash
+   npx wrangler secret put GOOGLE_SA_PRIVATE_KEY   # paste the "private_key" value from the JSON
+   ```
+   and add to `wrangler.jsonc` under `"vars"`: `GOOGLE_SA_EMAIL` (the JSON's `client_email`)
+   and `DRIVE_PARENT_FOLDER_ID` (the folder id). Then `npm run deploy`.
+
+Extra empty subfolders per client (Contract, Photos…) can be listed in `SUBFOLDERS` in
+`drive.js`. Tests for the Drive module: `npm test` (fake Google, no network).
 
 ## Analytics
 

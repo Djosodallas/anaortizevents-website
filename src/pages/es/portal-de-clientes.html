@@ -1,196 +1,219 @@
 <!--@head title="Formulario de presentación de quinceañera | Ana Ortiz Events" description="Detalles de la presentación de quinceañera para clientes de Ana Ortiz Events: corte, padrinos, bailes, canciones y proveedores." path="/es/portal-de-clientes" alt="/client-portal" noindex="true"-->
-<body>
+<body class="has-stage">
 <!--@header-->
 <main id="main">
 
-  <section class="page-hero">
+  <section class="stage">
     <div class="wrap">
-      <h1>Formulario de presentación de quinceañera</h1>
-      <p class="page-lede">Revisa con cuidado todos los campos para que cada sección esté completa y correcta, incluyendo los enlaces de las canciones requeridas, antes de enviar tu solicitud. La información se usará exactamente como la escribas para la presentación.</p>
-    </div>
-  </section>
+      <p class="stage-kicker">Presentación de quinceañera</p>
+      <h1>Cuéntale a Ana cómo debe verse su día.</h1>
+      <p class="stage-lede">Revisa cada respuesta antes de enviarla. Ana usa lo que escribas exactamente como lo escribas para la presentación.</p>
 
-  <section class="contact">
-    <div class="wrap contact-grid">
-      <form id="presentation" class="inquiry onboarding" data-endpoint="/api/presentation" novalidate>
-      <fieldset>
-        <legend>La quinceañera y su familia</legend>
-        <label class="field">
-          <span>Nombre de la quinceañera</span>
-          
-          <input name="quince" required>
-        </label>
-        <label class="field">
-          <span>Padre de la quinceañera</span>
-          <small class="hint">Escribe el nombre del padre si participará en la ceremonia.</small>
-          <input name="father">
-        </label>
-        <label class="field">
-          <span>Madre de la quinceañera</span>
-          
-          <input name="mother" required>
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend>La corte</legend>
-        <label class="field">
-          <span>Chambelanes: nombres completos</span>
-          <small class="hint">Nombres completos de todos los chambelanes de la ceremonia, uno por línea y en el orden exacto en que aparecerán en la fila.</small>
-          <textarea name="chambelanes" rows="4"></textarea>
-        </label>
-        <label class="field">
-          <span>Damas: nombres completos</span>
-          <small class="hint">Nombres completos de todas las damas de la ceremonia, una por línea y en el orden exacto en que aparecerán en la fila.</small>
-          <textarea name="damas" rows="4"></textarea>
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend>Padrinos de la ceremonia</legend>
-        <label class="field">
-          <span>Padrino de la corona</span>
-          
-          <input name="sponsor_crown">
-        </label>
-        <label class="field">
-          <span>Padrino de los aretes</span>
-          
-          <input name="sponsor_earrings">
-        </label>
-        <label class="field">
-          <span>Padrino del collar</span>
-          
-          <input name="sponsor_necklace">
-        </label>
-        <label class="field">
-          <span>Padrino de la pulsera</span>
-          
-          <input name="sponsor_bracelet">
-        </label>
-        <label class="field">
-          <span>Padrino del anillo</span>
-          
-          <input name="sponsor_ring">
-        </label>
-        <label class="field">
-          <span>Padrino de los zapatos</span>
-          
-          <input name="sponsor_shoes">
-        </label>
-        <label class="field">
-          <span>Padrino del regalo sorpresa</span>
-          
-          <input name="sponsor_surprise">
-        </label>
-        <label class="field">
-          <span>Padrino de la última muñeca</span>
-          
-          <input name="sponsor_doll">
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend>Bailes</legend>
-        <label class="field">
-          <span>Hermano(s) que participan en el baile de hermanos</span>
-          <small class="hint">Escribe cada nombre en el orden exacto en que aparecerán en la fila.</small>
-          <textarea name="siblings" rows="4"></textarea>
-        </label>
-        <label class="field">
-          <span>Padrino(s) que participan en el baile de padrinos</span>
-          <small class="hint">Escribe cada nombre en el orden exacto en que aparecerán en la fila.</small>
-          <textarea name="padrinos" rows="4"></textarea>
-        </label>
-        <label class="field">
-          <span>¿Habrá Baile del Dólar?</span>
-          
-          <select name="money_train" required><option value="">Elige una opción</option><option value="Yes">Sí</option><option value="No">No</option></select>
-        </label>
-        <label class="field">
-          <span>¿Tendrá un baile sorpresa?</span>
-          
-          <select name="surprise_dance" required><option value="">Elige una opción</option><option value="Yes">Sí</option><option value="No">No</option></select>
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend>Canciones (enlaces de YouTube)</legend>
-        <label class="field">
-          <span>Canción de entrada de la corte</span>
-          <small class="hint">Envía el enlace si es distinta a la canción de entrada de la quinceañera.</small>
-          <input name="song_court" type="url" inputmode="url" placeholder="https://youtube.com/…">
-        </label>
-        <label class="field">
-          <span>Canción de entrada de la quinceañera</span>
-          <small class="hint">Envía el enlace si es distinta a la canción de entrada de la corte.</small>
-          <input name="song_quince" type="url" inputmode="url" placeholder="https://youtube.com/…">
-        </label>
-        <label class="field">
-          <span>Canción de la presentación de regalos</span>
-          <small class="hint">Envía el enlace de la presentación de regalos.</small>
-          <input name="song_gift" type="url" inputmode="url" placeholder="https://youtube.com/…" required>
-        </label>
-        <label class="field">
-          <span>Canción del baile padre e hija</span>
-          <small class="hint">Opcional: envía el enlace del baile padre e hija.</small>
-          <input name="song_father" type="url" inputmode="url" placeholder="https://youtube.com/…">
-        </label>
-        <label class="field">
-          <span>Canción del baile madre e hija</span>
-          <small class="hint">Envía el enlace del baile madre e hija.</small>
-          <input name="song_mother" type="url" inputmode="url" placeholder="https://youtube.com/…" required>
-        </label>
-        <label class="field">
-          <span>Canción del baile de hermanos</span>
-          <small class="hint">Opcional: envía el enlace del baile de hermanos.</small>
-          <input name="song_siblings" type="url" inputmode="url" placeholder="https://youtube.com/…">
-        </label>
-        <label class="field">
-          <span>Canción del baile de padrinos</span>
-          <small class="hint">Opcional: envía el enlace del baile de padrinos.</small>
-          <input name="song_padrinos" type="url" inputmode="url" placeholder="https://youtube.com/…">
-        </label>
-        <label class="field">
-          <span>Canción del Baile del Dólar</span>
-          <small class="hint">Opcional: envía el enlace si habrá Baile del Dólar.</small>
-          <input name="song_money" type="url" inputmode="url" placeholder="https://youtube.com/…">
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend>Contacto principal</legend>
-        <label class="field">
-          <span>Persona de contacto principal</span>
-          <small class="hint">La persona que será nuestro contacto principal y se encargará de la comunicación y la información de este envío.</small>
-          <input name="name" autocomplete="name" required>
-        </label>
-        <label class="field">
-          <span>Teléfono</span>
-          
-          <input name="phone" type="tel" autocomplete="tel" required>
-        </label>
-        <label class="field">
-          <span>Correo</span>
-          
-          <input name="email" type="email" autocomplete="email" required>
-        </label>
-        <label class="field">
-          <span>Contacto de los proveedores</span>
-          <small class="hint">Incluye los datos de tus proveedores. Escribe un proveedor por línea con este formato: Nombre del proveedor – Teléfono</small>
-          <textarea name="vendors" rows="4" required></textarea>
-        </label>
-      </fieldset>
+      <form id="presentation" class="inquiry onboarding pres" data-endpoint="/api/presentation" data-wizard data-lang="es" novalidate>
+        <div class="welcome" data-welcome hidden>
+          <h2>¡Hola! Vamos a planear su gran momento.</h2>
+          <p>Esto toma unos 10 minutos. Ana usará tus respuestas exactamente como las escribas para dirigir la presentación, así que con calma.</p>
+          <ul class="checklist">
+            <li>Ten a la mano los <strong>nombres de la corte</strong>, en el orden en que entran.</li>
+            <li>Ten a la mano los <strong>enlaces de YouTube</strong> de sus canciones.</li>
+            <li>Tus respuestas se guardan en este dispositivo, así que puedes cerrar la página y volver después.</li>
+          </ul>
+        </div>
+        <fieldset class="step" data-title="Empecemos con la festejada">
+          <legend>Empecemos con la festejada</legend>
+          <p class="step-intro">Cuéntanos quién es la quinceañera y quiénes son sus papás.</p>
+          <label class="field">
+            <span>Nombre de la quinceañera</span>
+            
+            <input name="quince" placeholder="Sofía Ramírez" required>
+          </label>
+          <label class="field">
+            <span>Padre de la quinceañera <small>opcional</small></span>
+            <small class="hint">Escribe el nombre del padre si participará en la ceremonia.</small>
+            <input name="father" placeholder="Roberto Ramírez">
+          </label>
+          <label class="field">
+            <span>Madre de la quinceañera</span>
+            
+            <input name="mother" placeholder="Lucía Ramírez" required>
+          </label>
+        </fieldset>
+        <fieldset class="step" data-title="Su corte">
+          <legend>Su corte</legend>
+          <p class="step-intro">Escribe un nombre por línea, en el orden en que van a entrar. Si todavía no lo saben, déjalo en blanco y lo mandan después.</p>
+          <label class="field">
+            <span>Chambelanes: nombres completos <small>opcional</small></span>
+            <small class="hint">Nombres completos de todos los chambelanes de la ceremonia, uno por línea y en el orden exacto en que aparecerán en la fila.</small>
+            <textarea name="chambelanes" rows="5" placeholder="Carlos Méndez
+Diego López
+Andrés Torres"></textarea>
+          </label>
+          <label class="field">
+            <span>Damas: nombres completos <small>opcional</small></span>
+            <small class="hint">Nombres completos de todas las damas de la ceremonia, una por línea y en el orden exacto en que aparecerán en la fila.</small>
+            <textarea name="damas" rows="5" placeholder="Valeria Cruz
+Camila Soto
+Mariana Díaz"></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="step" data-title="Sus padrinos">
+          <legend>Sus padrinos</legend>
+          <p class="step-intro">¿Quién entrega cada regalo especial durante la ceremonia? Deja en blanco el regalo que nadie vaya a entregar.</p>
+          <label class="field">
+            <span>Padrino de la corona <small>opcional</small></span>
+            
+            <input name="sponsor_crown">
+          </label>
+          <label class="field">
+            <span>Padrino de los aretes <small>opcional</small></span>
+            
+            <input name="sponsor_earrings">
+          </label>
+          <label class="field">
+            <span>Padrino del collar <small>opcional</small></span>
+            
+            <input name="sponsor_necklace">
+          </label>
+          <label class="field">
+            <span>Padrino de la pulsera <small>opcional</small></span>
+            
+            <input name="sponsor_bracelet">
+          </label>
+          <label class="field">
+            <span>Padrino del anillo <small>opcional</small></span>
+            
+            <input name="sponsor_ring">
+          </label>
+          <label class="field">
+            <span>Padrino de los zapatos <small>opcional</small></span>
+            
+            <input name="sponsor_shoes">
+          </label>
+          <label class="field">
+            <span>Padrino del regalo sorpresa <small>opcional</small></span>
+            
+            <input name="sponsor_surprise">
+          </label>
+          <label class="field">
+            <span>Padrino de la última muñeca <small>opcional</small></span>
+            
+            <input name="sponsor_doll">
+          </label>
+        </fieldset>
+        <fieldset class="step" data-title="Bailes especiales">
+          <legend>Bailes especiales</legend>
+          <p class="step-intro">Unas preguntas rápidas sobre los bailes de la fiesta.</p>
+          <label class="field">
+            <span>Hermano(s) que participan en el baile de hermanos <small>opcional</small></span>
+            <small class="hint">Escribe cada nombre en el orden exacto en que aparecerán en la fila.</small>
+            <textarea name="siblings" rows="5" placeholder="Daniel Ramírez
+Isabella Ramírez"></textarea>
+          </label>
+          <label class="field">
+            <span>Padrino(s) que participan en el baile de padrinos <small>opcional</small></span>
+            <small class="hint">Escribe cada nombre en el orden exacto en que aparecerán en la fila.</small>
+            <textarea name="padrinos" rows="5" placeholder="Tío Jorge y Tía Marta"></textarea>
+          </label>
+          <label class="field">
+            <span>¿Habrá Baile del Dólar?</span>
+            
+            <select name="money_train" required><option value="">Elige una opción</option><option value="Yes">Sí</option><option value="No">No</option></select>
+          </label>
+          <label class="field">
+            <span>¿Tendrá un baile sorpresa?</span>
+            
+            <select name="surprise_dance" required><option value="">Elige una opción</option><option value="Yes">Sí</option><option value="No">No</option></select>
+          </label>
+        </fieldset>
+        <fieldset class="step" data-title="Sus canciones">
+          <legend>Sus canciones</legend>
+          <p class="step-intro">Ana pone cada canción desde un enlace de YouTube. Pega aquí el enlace de cada una.</p>
+          <details class="how">
+            <summary>¿Cómo consigo un enlace de YouTube?</summary>
+            <ol>
+              <li>Abre la canción en YouTube.</li>
+              <li>Toca <strong>Compartir</strong> y luego <strong>Copiar enlace</strong>.</li>
+              <li>Regresa aquí y pégalo en el recuadro.</li>
+            </ol>
+          </details>
+          <label class="field">
+            <span>Canción de entrada de la corte <small>opcional</small></span>
+            <small class="hint">Envía el enlace si es distinta a la canción de entrada de la quinceañera.</small>
+            <input name="song_court" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Canción de entrada de la quinceañera <small>opcional</small></span>
+            <small class="hint">Envía el enlace si es distinta a la canción de entrada de la corte.</small>
+            <input name="song_quince" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Canción de la presentación de regalos</span>
+            <small class="hint">Envía el enlace de la presentación de regalos.</small>
+            <input name="song_gift" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" required>
+          </label>
+          <label class="field">
+            <span>Canción del baile padre e hija <small>opcional</small></span>
+            <small class="hint">Opcional: envía el enlace del baile padre e hija.</small>
+            <input name="song_father" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Canción del baile madre e hija</span>
+            <small class="hint">Envía el enlace del baile madre e hija.</small>
+            <input name="song_mother" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" required>
+          </label>
+          <label class="field">
+            <span>Canción del baile de hermanos <small>opcional</small></span>
+            <small class="hint">Opcional: envía el enlace del baile de hermanos.</small>
+            <input name="song_siblings" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Canción del baile de padrinos <small>opcional</small></span>
+            <small class="hint">Opcional: envía el enlace del baile de padrinos.</small>
+            <input name="song_padrinos" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Canción del Baile del Dólar <small>opcional</small></span>
+            <small class="hint">Opcional: envía el enlace si habrá Baile del Dólar.</small>
+            <input name="song_money" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+        </fieldset>
+        <fieldset class="step" data-title="¿Con quién habla Ana?">
+          <legend>¿Con quién habla Ana?</legend>
+          <p class="step-intro">Una persona con quien Ana pueda comunicarse antes y durante el gran día, y los proveedores que ya contrataron.</p>
+          <label class="field">
+            <span>Persona de contacto principal</span>
+            <small class="hint">La persona que será nuestro contacto principal y se encargará de la comunicación y la información de este envío.</small>
+            <input name="name" autocomplete="name" placeholder="Lucía Ramírez" required>
+          </label>
+          <label class="field">
+            <span>Teléfono</span>
+            
+            <input name="phone" type="tel" autocomplete="tel" placeholder="(214) 555-0123" required>
+          </label>
+          <label class="field">
+            <span>Correo</span>
+            
+            <input name="email" type="email" autocomplete="email" placeholder="lucia@email.com" required>
+          </label>
+          <label class="field">
+            <span>Contacto de los proveedores</span>
+            <small class="hint">Incluye los datos de tus proveedores. Escribe un proveedor por línea con este formato: Nombre del proveedor – Teléfono</small>
+            <textarea name="vendors" rows="5" placeholder="DJ Oso – 214-555-0100
+Fotógrafo Luis – 972-555-0188
+Salón Luxor – 469-555-0142" required></textarea>
+          </label>
+        </fieldset>
         <p class="form-error" role="alert" hidden></p>
-        <button class="btn" type="submit">Enviar</button>
-        <p class="form-hint">Tus respuestas llegan directo al correo de Ana.</p>
+        <div class="nav-plain">
+          <button class="btn" type="submit">Enviar</button>
+          <p class="form-hint">Tus respuestas llegan directo al correo de Ana.</p>
+        </div>
       </form>
 
-      <aside class="contact-side">
-        <div class="contact-card">
-          <h2>Habla con Ana directamente</h2>
-          <a class="contact-line" href="tel:+14699704473"><span>Llamar</span>469-970-4473</a>
-          <a class="contact-line" href="sms:+14699704473"><span>Mensaje</span>469-970-4473</a>
-          <a class="contact-line" href="mailto:anaortizevents@gmail.com"><span>Correo</span>anaortizevents@gmail.com</a>
-        </div>
-      </aside>
+      <p class="stage-help">¿Necesitas ayuda? Llama o manda mensaje a Ana al <a href="sms:+14699704473">469-970-4473</a>.</p>
     </div>
   </section>
 
 </main>
+<script src="/wizard.js" defer></script>
 <!--@footer-->
