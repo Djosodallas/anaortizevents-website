@@ -68,28 +68,29 @@ that sends it is shared with the contact form in `public/main.js`.
 
 ### Google Drive filing
 
-On each submission the worker (`drive.js`) also files the answers in Ana's Google Drive:
-a folder named after the quinceañera inside one shared parent folder (reused if it already
-exists), with the answers as a Google Doc inside it. The Drive link goes in Ana's email. If
-Drive fails, the email still goes out and says so. Drive is skipped until these are set.
-Access is a Google service account that Ana shares ONE folder with (Editor), so the site
-can see that folder and nothing else in her Drive.
+On each submission the worker (`drive.js`) posts the answers to a small Google Apps Script web
+app (`apps-script/Code.gs`) that runs **as Ana**. It creates a folder named after the
+quinceañera inside her shared "Clients" folder (reusing it if it exists), with empty `Contract`
+and `Photos` subfolders, and the answers as a Google Doc inside it. The Drive links go in
+Ana's email. If Drive fails, the email still goes out and says so. Drive is skipped until
+`DRIVE_WEBAPP_URL` is set.
+
+Why not a service account: Google gives service accounts no storage quota, so they cannot
+create files in a personal Drive (folders only). The script runs as Ana, so she owns everything.
+
+Security: the script refuses any request without the shared secret, and it can only write inside
+`PARENT_FOLDER_ID`. The secret lives in the Wrangler secret `DRIVE_WEBAPP_SECRET` and inside
+Ana's copy of the script (never in git).
 
 One-time setup:
-1. console.cloud.google.com → new project → enable the **Google Drive API**.
-2. IAM & Admin → Service Accounts → create one (e.g. `anaortiz-site`) → Keys → Add key →
-   JSON. Keep that file private; never commit it.
-3. In Ana's Google Drive create a folder (e.g. "Clients"), Share it with the service
-   account's email as **Editor**. Copy the folder id from its URL (`…/folders/<ID>`).
-4. Set the config (account djosito214):
-   ```bash
-   npx wrangler secret put GOOGLE_SA_PRIVATE_KEY   # paste the "private_key" value from the JSON
-   ```
-   and add to `wrangler.jsonc` under `"vars"`: `GOOGLE_SA_EMAIL` (the JSON's `client_email`)
-   and `DRIVE_PARENT_FOLDER_ID` (the folder id). Then `npm run deploy`.
+1. Copy `apps-script/Code.gs`, set `SECRET` (same value as `DRIVE_WEBAPP_SECRET`) and
+   `PARENT_FOLDER_ID`, paste it into a new project at script.google.com while signed in as Ana.
+2. Deploy → New deployment → Web app → Execute as **Me**, access **Anyone**; authorize.
+3. `npx wrangler secret put DRIVE_WEBAPP_SECRET`, put the `/exec` URL in `wrangler.jsonc`
+   `vars.DRIVE_WEBAPP_URL`, then `npm run deploy`.
+After editing the script later, use Deploy → Manage deployments → edit → New version.
 
-Each new client folder also gets empty `Contract` and `Photos` subfolders (edit `SUBFOLDERS` in
-`drive.js` to change). Tests for the Drive module: `npm test` (fake Google, no network).
+Tests: `npm test` (fake Drive, runs the script in a sandbox, no network).
 
 ## Analytics
 

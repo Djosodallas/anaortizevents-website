@@ -175,7 +175,12 @@ async function handlePresentation(request, env) {
       const drive = await saveToDrive(env, {
         folderName: f.quince,
         docTitle: `Presentation form ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
-        html: presentationHtml(f, es),
+        heading: `Quinceañera presentation: ${f.quince}`,
+        subtitle: `Submitted ${new Date().toUTCString()} from the ${es ? 'Spanish' : 'English'} site.`,
+        sections: PRESENTATION.map(([title, fields]) => ({
+          title,
+          rows: fields.filter(([key]) => f[key]).map(([key, label]) => ({ label, value: f[key] })),
+        })).filter((sec) => sec.rows.length),
       });
       lines.push('', `Google Drive folder: ${drive.folderUrl}`, `This form as a Google Doc: ${drive.docUrl}`);
     } catch (err) {
@@ -199,16 +204,6 @@ async function handlePresentation(request, env) {
     return json({ error: 'The message could not be sent.' }, 502);
   }
   return json({ ok: true });
-}
-
-function presentationHtml(f, es) {
-  const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const parts = [`<h1>Quinceañera presentation: ${e(f.quince)}</h1>`, `<p>Submitted ${new Date().toUTCString()} from the ${es ? 'Spanish' : 'English'} site.</p>`];
-  for (const [title, fields] of PRESENTATION) {
-    const rows = fields.filter(([key]) => f[key]).map(([key, label]) => `<p><b>${e(label)}</b><br>${e(f[key]).replace(/\n/g, '<br>')}</p>`);
-    if (rows.length) parts.push(`<h2>${e(title)}</h2>`, ...rows);
-  }
-  return `<html><body>${parts.join('')}</body></html>`;
 }
 
 function buildMime({ from, to, replyTo, subject, text }) {

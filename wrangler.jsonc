@@ -21,12 +21,9 @@
   // in the dashboard (Workers → anaortiz-events → Domains); wrangler's OAuth token
   // can't create their DNS records, so they're not listed here.
   // Contact form → Ana's inbox via Email Routing on anaortiz.events (destination verified).
-  // Google Drive filing for the presentation form (the private key is the Wrangler
-  // secret GOOGLE_SA_PRIVATE_KEY; never commit it).
-  "vars": {
-    "GOOGLE_SA_EMAIL": "ana-website-drive@anaortiz-events-site.iam.gserviceaccount.com",
-    "DRIVE_PARENT_FOLDER_ID": "1z7TKDarN08Ftna8JTXHclU2eo1Szh5-7"
-  },
+  // Google Drive filing for the presentation form: set DRIVE_WEBAPP_URL (the deployed
+  // Apps Script web app, see README) and the Wrangler secret DRIVE_WEBAPP_SECRET.
+  // "vars": { "DRIVE_WEBAPP_URL": "https://script.google.com/macros/s/.../exec" },
   "send_email": [
     { "name": "INQUIRY_EMAIL", "destination_address": "anaortizevents@gmail.com" }
   ]

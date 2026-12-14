@@ -1,67 +1,81 @@
-// node --test test/  : checks the Drive module against a fake Google (no network).
+// node --test test/ : the website's Drive client, and the Apps Script itself, against fakes (no network).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, createVerify } from 'node:crypto';
-import { saveToDrive, safeName, driveConfigured } from '../drive.js';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { saveToDrive, driveConfigured } from '../drive.js';
 
-const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const pem = privateKey.export({ type: 'pkcs8', format: 'pem' });
-const env = { GOOGLE_SA_EMAIL: 'sa@proj.iam.gserviceaccount.com', GOOGLE_SA_PRIVATE_KEY: pem.replace(/\n/g, '\\n'), DRIVE_PARENT_FOLDER_ID: 'PARENT' };
-
-function fakeGoogle({ existing = null } = {}) {
-  const calls = [];
-  const fn = async (url, init = {}) => {
-    url = String(url);
-    calls.push({ url, init });
-    const json = (o, status = 200) => new Response(JSON.stringify(o), { status });
-    if (url.startsWith('https://oauth2.googleapis.com/token')) return json({ access_token: 'tok' });
-    if (init.headers?.authorization !== 'Bearer tok') return json({ error: { status: 'UNAUTHENTICATED' } }, 401);
-    if (url.includes('/upload/')) return json({ id: 'DOC1', webViewLink: 'https://docs.google.com/document/d/DOC1/edit' });
-    if (url.includes('/drive/v3/files?') && !init.method) return json({ files: existing ? [{ id: existing }] : [] });
-    if (url.includes('/drive/v3/files?') && init.method === 'POST') return json({ id: 'NEWFOLDER' });
-    return json({}, 404);
-  };
-  return { fn, calls };
-}
+const env = { DRIVE_WEBAPP_URL: 'https://script.google.com/macros/s/X/exec', DRIVE_WEBAPP_SECRET: 's'.repeat(32) };
+const payload = { folderName: 'Sofía', docTitle: 'Form', heading: 'H', subtitle: 'S', sections: [{ title: 'T', rows: [{ label: 'L', value: 'V' }] }] };
 
 test('not configured: skipped', async () => {
   assert.equal(driveConfigured({}), false);
-  assert.equal(await saveToDrive({}, { folderName: 'x', docTitle: 'y', html: '' }), null);
+  assert.equal(await saveToDrive({}, payload), null);
 });
 
-test('creates a folder named for the client and a doc inside it; JWT is validly signed', async () => {
-  const g = fakeGoogle();
-  const out = await saveToDrive(env, { folderName: "Sofía O'Brien / Ramírez", docTitle: 'Form', html: '<p>hi</p>' }, g.fn);
-  assert.equal(out.folderUrl, 'https://drive.google.com/drive/folders/NEWFOLDER');
-  assert.equal(out.docUrl, 'https://docs.google.com/document/d/DOC1/edit');
-  const tokenCall = g.calls[0];
-  const jwt = new URLSearchParams(tokenCall.init.body).get('assertion');
-  const [h, c, s] = jwt.split('.');
-  const v = createVerify('RSA-SHA256').update(`${h}.${c}`);
-  assert.ok(v.verify(publicKey, Buffer.from(s, 'base64url')));
-  assert.equal(JSON.parse(Buffer.from(c, 'base64url')).iss, env.GOOGLE_SA_EMAIL);
-  const create = g.calls.find((x) => x.init.method === 'POST' && x.init.body?.includes?.('"mimeType":"application/vnd.google-apps.folder"'));
-  assert.equal(JSON.parse(create.init.body).name, "Sofía O'Brien Ramírez");
-  assert.deepEqual(JSON.parse(create.init.body).parents, ['PARENT']);
-  const subs = g.calls
-    .filter((x) => x.init.method === 'POST' && x.init.body?.includes?.('"mimeType":"application/vnd.google-apps.folder"'))
-    .map((x) => JSON.parse(x.init.body))
-    .filter((b) => b.parents[0] === 'NEWFOLDER')
-    .map((b) => b.name);
-  assert.deepEqual(subs, ['Contract', 'Photos']);
-  const find = g.calls.find((x) => x.url.includes('q='));
-  assert.match(new URL(find.url).searchParams.get('q'), /name = 'Sofía O\\'Brien Ramírez'/);
+test('posts the payload with the secret and returns the links', async () => {
+  let seen;
+  const fn = async (url, init) => { seen = { url, init }; return new Response(JSON.stringify({ ok: true, folderUrl: 'F', docUrl: 'D' })); };
+  assert.deepEqual(await saveToDrive(env, payload, fn), { folderUrl: 'F', docUrl: 'D' });
+  assert.equal(seen.url, env.DRIVE_WEBAPP_URL);
+  const sent = JSON.parse(seen.init.body);
+  assert.equal(sent.token, env.DRIVE_WEBAPP_SECRET);
+  assert.equal(sent.folderName, 'Sofía');
 });
 
-test('reuses an existing client folder', async () => {
-  const g = fakeGoogle({ existing: 'OLD' });
-  const out = await saveToDrive(env, { folderName: 'Sofia', docTitle: 'Form', html: 'x' }, g.fn);
-  assert.equal(out.folderId, 'OLD');
-  assert.ok(!g.calls.some((c) => c.init.method === 'POST' && c.url.includes('googleapis.com/drive/v3/files?')));
+test('script errors and non-JSON replies throw', async () => {
+  await assert.rejects(saveToDrive(env, payload, async () => new Response(JSON.stringify({ ok: false, error: 'unauthorized' }))), /unauthorized/);
+  await assert.rejects(saveToDrive(env, payload, async () => new Response('<html>Sign in</html>', { status: 200 })), /unexpected response/);
 });
 
-test('Drive error surfaces as a thrown error', async () => {
-  await assert.rejects(saveToDrive(env, { folderName: 'S', docTitle: 'F', html: '' }, async () => new Response('{}', { status: 500 })), /sign-in failed/);
+// ---- the Apps Script itself, with fake DriveApp / DocumentApp ----
+function runScript(body, { existing = false } = {}) {
+  const log = { folders: [], doc: [], moved: null };
+  const mkFolder = (name) => ({ name, getUrl: () => `https://drive/${name}`, createFolder: (n) => { log.folders.push(`${name}/${n}`); return mkFolder(n); } });
+  const parent = {
+    getFoldersByName: (n) => { const hit = existing ? [mkFolder(n)] : []; return { hasNext: () => hit.length > 0, next: () => hit[0] }; },
+    createFolder: (n) => { log.folders.push(n); return mkFolder(n); },
+  };
+  const para = (t) => { const p = { t, setText(x) { this.t = x; log.doc.push(x); return this; }, setHeading() { return this; }, editAsText: () => ({ setBold: () => p }) }; return p; };
+  const first = para('');
+  const ctx = {
+    JSON, String, Number, Object, Array,
+    ContentService: { createTextOutput: (s) => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    DriveApp: {
+      getFolderById: () => parent,
+      getFileById: () => ({ moveTo: (f) => { log.moved = f.name; }, getUrl: () => 'https://docs/DOC' }),
+    },
+    DocumentApp: {
+      ParagraphHeading: { HEADING1: 1, HEADING2: 2, NORMAL: 0 },
+      create: () => ({ getId: () => 'ID', saveAndClose() {}, getBody: () => ({ getParagraphs: () => [first], appendParagraph: (t) => { log.doc.push(t); return para(t); } }) }),
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8').replace("'PASTE_SECRET_HERE'", `'${env.DRIVE_WEBAPP_SECRET}'`).replace('const SECRET', 'var SECRET').replace('const PARENT', 'var PARENT').replace('const SUBFOLDERS', 'var SUBFOLDERS'), ctx);
+  const res = vm.runInContext('doPost', ctx)({ postData: { contents: JSON.stringify(body) } });
+  return { out: JSON.parse(res.s), log };
+}
+
+test('script: rejects a missing or wrong secret and creates nothing', () => {
+  const r = runScript({ ...payload, token: 'nope' });
+  assert.equal(r.out.ok, false);
+  assert.equal(r.out.error, 'unauthorized');
+  assert.deepEqual(r.log.folders, []);
+  assert.equal(runScript({ ...payload }).out.ok, false);
 });
 
-test('safeName strips slashes', () => assert.equal(safeName('a/b\\c\n d'), 'a b c d'));
+test('script: new client gets a folder, Contract and Photos subfolders, and a Doc inside', () => {
+  const r = runScript({ ...payload, folderName: 'Sofía / Ramírez', token: env.DRIVE_WEBAPP_SECRET });
+  assert.equal(r.out.ok, true);
+  assert.deepEqual(r.log.folders, ['Sofía Ramírez', 'Sofía Ramírez/Contract', 'Sofía Ramírez/Photos']);
+  assert.equal(r.log.moved, 'Sofía Ramírez');
+  assert.equal(r.out.docUrl, 'https://docs/DOC');
+  assert.ok(r.log.doc.includes('V'));
+});
+
+test('script: an existing client folder is reused, not duplicated', () => {
+  const r = runScript({ ...payload, token: env.DRIVE_WEBAPP_SECRET }, { existing: true });
+  assert.equal(r.out.ok, true);
+  assert.deepEqual(r.log.folders, []);
+});
