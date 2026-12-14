@@ -15,7 +15,7 @@ const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 const FOLDER = 'application/vnd.google-apps.folder';
 const DOC = 'application/vnd.google-apps.document';
 // Extra empty subfolders to create inside each new client folder, e.g. ['Contract', 'Photos'].
-export const SUBFOLDERS = [];
+export const SUBFOLDERS = ['Contract', 'Photos'];
 
 export function driveConfigured(env) {
   return !!(env.GOOGLE_SA_EMAIL && env.GOOGLE_SA_PRIVATE_KEY && env.DRIVE_PARENT_FOLDER_ID);

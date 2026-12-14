@@ -88,8 +88,8 @@ One-time setup:
    and add to `wrangler.jsonc` under `"vars"`: `GOOGLE_SA_EMAIL` (the JSON's `client_email`)
    and `DRIVE_PARENT_FOLDER_ID` (the folder id). Then `npm run deploy`.
 
-Extra empty subfolders per client (Contract, Photos…) can be listed in `SUBFOLDERS` in
-`drive.js`. Tests for the Drive module: `npm test` (fake Google, no network).
+Each new client folder also gets empty `Contract` and `Photos` subfolders (edit `SUBFOLDERS` in
+`drive.js` to change). Tests for the Drive module: `npm test` (fake Google, no network).
 
 ## Analytics
 

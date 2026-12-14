@@ -43,6 +43,12 @@ test('creates a folder named for the client and a doc inside it; JWT is validly 
   const create = g.calls.find((x) => x.init.method === 'POST' && x.init.body?.includes?.('"mimeType":"application/vnd.google-apps.folder"'));
   assert.equal(JSON.parse(create.init.body).name, "Sofía O'Brien Ramírez");
   assert.deepEqual(JSON.parse(create.init.body).parents, ['PARENT']);
+  const subs = g.calls
+    .filter((x) => x.init.method === 'POST' && x.init.body?.includes?.('"mimeType":"application/vnd.google-apps.folder"'))
+    .map((x) => JSON.parse(x.init.body))
+    .filter((b) => b.parents[0] === 'NEWFOLDER')
+    .map((b) => b.name);
+  assert.deepEqual(subs, ['Contract', 'Photos']);
   const find = g.calls.find((x) => x.url.includes('q='));
   assert.match(new URL(find.url).searchParams.get('q'), /name = 'Sofía O\\'Brien Ramírez'/);
 });
