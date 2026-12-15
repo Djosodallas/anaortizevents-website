@@ -8,8 +8,8 @@ const L = ES ? {
   failed: 'Tu mensaje no se envió. <a href="#" class="mailto-fallback">Envíalo desde tu app de correo</a> o llama al 469-970-4473.',
   locale: 'es-MX',
   missingOnb: (m) => `Completa los campos obligatorios: ${m}.`,
-  gotOnb: (e) => `Ana ya tiene los datos de la presentación y te escribirá a ${e} si necesita algo más. ¿Algo urgente? Llama o manda mensaje al 469-970-4473.`,
-  f: { name: 'Nombre', type: 'Tipo de evento', quince: 'Novios / quinceañera', email: 'Correo', phone: 'Teléfono', date: 'Fecha del evento', venue: 'Salón', subject: 'Consulta de evento', onbSubject: 'Formulario de presentación' },
+  gotOnb: (e) => `Ana ya tiene tus datos y te escribirá a ${e} si necesita algo más. ¿Algo urgente? Llama o manda mensaje al 469-970-4473.`,
+  f: { name: 'Nombre', type: 'Tipo de evento', quince: 'Novios / quinceañera', email: 'Correo', phone: 'Teléfono', date: 'Fecha del evento', venue: 'Salón', subject: 'Consulta de evento', onbSubject: 'Formulario de clientes' },
 } : {
   close: 'Close', menu: 'Menu', sending: 'Sending…', send: 'Send to Ana',
   missing: (m) => `Add your ${m} so Ana can check her calendar.`,
@@ -19,8 +19,8 @@ const L = ES ? {
   failed: 'Your message didn’t go through. <a href="#" class="mailto-fallback">Send it from your email app instead</a> or call 469-970-4473.',
   locale: 'en-US',
   missingOnb: (m) => `Complete the required fields: ${m}.`,
-  gotOnb: (e) => `Ana has the presentation details and will reach out at ${e} if she needs anything else. Anything urgent? Call or text 469-970-4473.`,
-  f: { name: 'Name', type: 'Event type', quince: 'Couple / quinceañera', email: 'Email', phone: 'Phone', date: 'Event date', venue: 'Venue', subject: 'Event inquiry', onbSubject: 'Quinceañera presentation form' },
+  gotOnb: (e) => `Ana has your details and will reach out at ${e} if she needs anything else. Anything urgent? Call or text 469-970-4473.`,
+  f: { name: 'Name', type: 'Event type', quince: 'Couple / quinceañera', email: 'Email', phone: 'Phone', date: 'Event date', venue: 'Venue', subject: 'Event inquiry', onbSubject: 'Client form' },
 };
 
 // Google Analytics events. The GA4 tag itself is in <head> (see build.mjs).
@@ -61,7 +61,7 @@ if (form) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const missing = [];
-    form.querySelectorAll('[required]').forEach((input) => {
+    form.querySelectorAll('[required]:not(:disabled)').forEach((input) => {
       const bad = !input.value.trim() || (input.type === 'email' && !input.checkValidity());
       input.setAttribute('aria-invalid', String(bad));
       if (bad) {
@@ -125,7 +125,7 @@ if (form) {
     ].filter(Boolean);
     if (d.message) lines.push('', d.message);
     const body = lines.join('\n');
-    const subject = onboarding ? `${L.f.onbSubject}: ${d.quince}` : `${L.f.subject}: ${date}`;
+    const subject = onboarding ? `${L.f.onbSubject}: ${d.quince || d.w_couple}` : `${L.f.subject}: ${date}`;
     error.querySelector('.mailto-fallback').href = `mailto:anaortizevents@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
 }

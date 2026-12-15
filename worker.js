@@ -87,10 +87,10 @@ async function handleInquiry(request, env) {
   return json({ ok: true });
 }
 
-// Quinceañera presentation form (/client-portal, /es/portal-de-clientes): the court,
-// sponsors, dances, songs, main contact and vendors for a booked quinceañera.
+// Client form (/client-portal, /es/portal-de-clientes): the first question picks Wedding or
+// Quinceañera; each has its own sections, then both share the main contact and vendors.
 // Each field: [name, label for Ana's email, max length, type, required?].
-const PRESENTATION = [
+const QUINCE = [
   ['The quinceañera and her family', [
     ['quince', 'Quinceañera’s name', 200, 'text', true],
     ['father', 'Father of the quinceañera', 200, 'text'],
@@ -126,13 +126,60 @@ const PRESENTATION = [
     ['song_padrinos', 'Padrino’s dance song', 300, 'url'],
     ['song_money', 'Baile del Dólar / Money Train song', 300, 'url'],
   ]],
-  ['Main point of contact', [
-    ['name', 'Main point of contact', 200, 'text', true],
-    ['phone', 'Phone', 40, 'tel', true],
-    ['email', 'Email', 200, 'email', true],
-    ['vendors', 'Vendor contact information', 3000, 'area', true],
+];
+
+const CONTACT = ['Main point of contact', [
+  ['name', 'Main point of contact', 200, 'text', true],
+  ['phone', 'Phone', 40, 'tel', true],
+  ['email', 'Email', 200, 'email', true],
+  ['vendors', 'Vendor contact information', 3000, 'area', true],
+]];
+
+const WEDDING = [
+  ['The couple and their families', [
+    ['w_couple', 'Names of the couple', 200, 'text', true],
+    ['w_bride_parents', 'Parents of the bride', 200, 'text'],
+    ['w_groom_parents', 'Parents of the groom', 200, 'text'],
+  ]],
+  ['The wedding party', [
+    ['w_bridesmaids', 'Bridesmaids: full names', 3000, 'area'],
+    ['w_groomsmen', 'Groomsmen: full names', 3000, 'area'],
+    ['w_maid_of_honor', 'Maid or matron of honor', 200, 'text'],
+    ['w_best_man', 'Best man', 200, 'text'],
+    ['w_little_ones', 'Flower girl(s) and ring bearer(s)', 3000, 'area'],
+  ]],
+  ['Ceremony padrinos', [
+    ['w_padrinos_lazo', 'Padrinos de lazo (the lasso)', 200, 'text'],
+    ['w_padrinos_arras', 'Padrinos de arras (the coins)', 200, 'text'],
+    ['w_padrinos_anillos', 'Padrinos de anillos (the rings)', 200, 'text'],
+    ['w_padrinos_biblia', 'Padrinos de biblia y rosario (bible and rosary)', 200, 'text'],
+    ['w_padrinos_cojines', 'Padrinos de cojines (kneeling pillows)', 200, 'text'],
+    ['w_padrinos_ramo', 'Padrinos de ramo (the bouquet)', 200, 'text'],
+    ['w_other_padrinos', 'Other padrinos or special roles', 3000, 'area'],
+  ]],
+  ['Dances and special moments', [
+    ['w_money_dance', 'Will you be having a money dance (Baile del Billete)?', 5, 'yn', true],
+    ['w_bouquet', 'Will there be a bouquet toss?', 5, 'yn'],
+    ['w_garter', 'Will there be a garter toss?', 5, 'yn'],
+    ['w_surprise', 'Will you have a surprise dance?', 5, 'yn'],
+    ['w_moments', 'Any other special moments?', 3000, 'area'],
+  ]],
+  ['Songs (YouTube links)', [
+    ['w_song_party', 'Wedding party entrance song', 300, 'url'],
+    ['w_song_couple', 'Couple’s grand entrance song', 300, 'url'],
+    ['w_song_first', 'First dance song', 300, 'url'],
+    ['w_song_father', 'Father/daughter dance song', 300, 'url'],
+    ['w_song_mother', 'Mother/son dance song', 300, 'url'],
+    ['w_song_money', 'Money dance song', 300, 'url'],
+    ['w_song_bouquet', 'Bouquet / garter toss song', 300, 'url'],
+    ['w_song_last', 'Last dance song', 300, 'url'],
   ]],
 ];
+
+const EVENTS = {
+  quince: { sections: [...QUINCE, CONTACT], nameKey: 'quince', intro: 'Quinceañera presentation form', subject: 'Presentation form', heading: 'Quinceañera presentation' },
+  wedding: { sections: [...WEDDING, CONTACT], nameKey: 'w_couple', intro: 'Wedding form', subject: 'Wedding form', heading: 'Wedding details' },
+};
 
 async function handlePresentation(request, env) {
   let data;
@@ -145,10 +192,13 @@ async function handlePresentation(request, env) {
   if (Number(data.elapsed) < 3000) return json({ ok: true });
 
   const es = data.lang === 'es';
+  const kind = EVENTS[data.event] ? data.event : data.w_couple ? 'wedding' : data.quince ? 'quince' : '';
+  if (!kind) return json({ error: es ? 'Elige si es una boda o una quinceañera.' : 'Choose whether it is a wedding or a quinceañera.' }, 400);
+  const ev = EVENTS[kind];
   const f = {};
   const missing = [];
   const badLinks = [];
-  for (const [, fields] of PRESENTATION) {
+  for (const [, fields] of ev.sections) {
     for (const [key, label, max, type, required] of fields) {
       f[key] = String(data[key] ?? '').trim().slice(0, max);
       if (required && !f[key]) missing.push(label);
@@ -160,9 +210,9 @@ async function handlePresentation(request, env) {
   if (badLinks.length) return json({ error: es ? 'Las canciones deben ser enlaces completos de YouTube (que empiecen con https://).' : `Song entries must be full links starting with https://: ${badLinks.join(', ')}.` }, 400);
 
   const lines = [
-    `Quinceañera presentation form from anaortiz.events (${es ? 'Spanish' : 'English'} site)`,
+    `${ev.intro} from anaortiz.events (${es ? 'Spanish' : 'English'} site)`,
   ];
-  for (const [title, fields] of PRESENTATION) {
+  for (const [title, fields] of ev.sections) {
     const rows = fields
       .filter(([key]) => f[key])
       .map(([key, label, , type]) => (type === 'area' ? `${label}:\n${f[key]}` : `${label}: ${f[key]}`));
@@ -173,11 +223,11 @@ async function handlePresentation(request, env) {
   if (driveConfigured(env)) {
     try {
       const drive = await saveToDrive(env, {
-        folderName: f.quince,
-        docTitle: `Presentation form ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
-        heading: `Quinceañera presentation: ${f.quince}`,
+        folderName: f[ev.nameKey],
+        docTitle: `${ev.subject} ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+        heading: `${ev.heading}: ${f[ev.nameKey]}`,
         subtitle: `Submitted ${new Date().toUTCString()} from the ${es ? 'Spanish' : 'English'} site.`,
-        sections: PRESENTATION.map(([title, fields]) => ({
+        sections: ev.sections.map(([title, fields]) => ({
           title,
           rows: fields.filter(([key]) => f[key]).map(([key, label]) => ({ label, value: f[key] })),
         })).filter((sec) => sec.rows.length),
@@ -194,7 +244,7 @@ async function handlePresentation(request, env) {
     from: `Ana Ortiz Events Website <${FROM}>`,
     to: TO,
     replyTo: `${sanitizeHeader(f.name)} <${f.email}>`,
-    subject: `Presentation form: ${f.quince}`,
+    subject: `${ev.subject}: ${f[ev.nameKey]}`,
     text: lines.join('\r\n'),
   });
   try {

@@ -1,25 +1,40 @@
-<!--@head title="Quinceañera Presentation Form | Ana Ortiz Events" description="Quinceañera presentation details for Ana Ortiz Events clients: court, sponsors, dances, songs and vendors." path="/client-portal" alt="/es/portal-de-clientes" noindex="true"-->
+<!--@head title="Client Form | Ana Ortiz Events" description="Details for Ana Ortiz Events clients: wedding party, padrinos, dances, songs and vendors for weddings and quinceañeras." path="/client-portal" alt="/es/portal-de-clientes" noindex="true"-->
 <body class="has-stage">
 <!--@header-->
 <main id="main">
 
   <section class="stage">
     <div class="wrap">
-      <p class="stage-kicker">Quinceañera presentation</p>
-      <h1>Tell Ana how her day should unfold.</h1>
+      <p class="stage-kicker">Client portal</p>
+      <h1>Tell Ana how your day should unfold.</h1>
       <p class="stage-lede">Please review every answer before you send it. Ana uses what you write exactly as entered for the presentation.</p>
 
       <form id="presentation" class="inquiry onboarding pres" data-endpoint="/api/presentation" data-wizard data-lang="en" novalidate>
         <div class="welcome" data-welcome hidden>
-          <h2>Hi! Let’s plan her big moment.</h2>
-          <p>This takes about 10 minutes. Ana will use your answers exactly as you type them to run the presentation, so take your time.</p>
-          <ul class="checklist">
-            <li>Have the <strong>court names</strong> ready, in the order they walk in.</li>
-            <li>Have the <strong>YouTube links</strong> for her songs ready.</li>
-            <li>Your answers are saved on this device, so you can close this page and come back later.</li>
-          </ul>
+          <h2>Hi! What are we celebrating?</h2>
+          <p>Choose your event and Ana will ask the right questions. It takes about 10 minutes, and she uses your answers exactly as you type them to run the day, so take your time.</p>
+          <input type="hidden" name="event" value="">
+          <div class="event-choice" role="group" aria-label="Type of event">
+            <button type="button" class="event-card" data-event="wedding" aria-pressed="false"><strong>Wedding</strong><small>Wedding party, padrinos, dances and songs</small></button>
+            <button type="button" class="event-card" data-event="quince" aria-pressed="false"><strong>Quinceañera</strong><small>Court, sponsors, dances and songs</small></button>
+          </div>
+          <div class="event-details" data-for="wedding" hidden>
+            <ul class="checklist">
+              <li>Have your <strong>wedding party’s names</strong> ready, in the order they walk in.</li>
+              <li>Have your <strong>padrinos’ names</strong> ready, if you have them.</li>
+              <li>Have the <strong>YouTube links</strong> for your songs ready.</li>
+              <li>Your answers are saved on this device, so you can close this page and come back later.</li>
+            </ul>
+          </div>
+          <div class="event-details" data-for="quince" hidden>
+            <ul class="checklist">
+              <li>Have the <strong>court names</strong> ready, in the order they walk in.</li>
+              <li>Have the <strong>YouTube links</strong> for her songs ready.</li>
+              <li>Your answers are saved on this device, so you can close this page and come back later.</li>
+            </ul>
+          </div>
         </div>
-        <fieldset class="step" data-title="Let’s start with the star">
+        <fieldset class="step" data-event="quince" data-title="Let’s start with the star">
           <legend>Let’s start with the star</legend>
           <p class="step-intro">Tell us who the quinceañera is and who her parents are.</p>
           <label class="field">
@@ -38,7 +53,7 @@
             <input name="mother" placeholder="Lucía Ramírez">
           </label>
         </fieldset>
-        <fieldset class="step" data-title="Her court">
+        <fieldset class="step" data-event="quince" data-title="Her court">
           <legend>Her court</legend>
           <p class="step-intro">Type one name per line, in the order they will walk in. If you’re not sure yet, leave it blank and send it later.</p>
           <label class="field">
@@ -56,7 +71,7 @@ Camila Soto
 Mariana Díaz"></textarea>
           </label>
         </fieldset>
-        <fieldset class="step" data-title="Her padrinos">
+        <fieldset class="step" data-event="quince" data-title="Her padrinos">
           <legend>Her padrinos</legend>
           <p class="step-intro">Who is giving each special gift during the ceremony? Leave any gift blank if nobody is giving it.</p>
           <label class="field">
@@ -100,7 +115,7 @@ Mariana Díaz"></textarea>
             <input name="sponsor_doll">
           </label>
         </fieldset>
-        <fieldset class="step" data-title="Special dances">
+        <fieldset class="step" data-event="quince" data-title="Special dances">
           <legend>Special dances</legend>
           <p class="step-intro">A few quick questions about the dances during the party.</p>
           <label class="field">
@@ -125,7 +140,7 @@ Isabella Ramírez"></textarea>
             <select name="surprise_dance" required><option value="">Choose one</option><option value="Yes">Yes</option><option value="No">No</option></select>
           </label>
         </fieldset>
-        <fieldset class="step" data-title="Her songs">
+        <fieldset class="step" data-event="quince" data-title="Her songs">
           <legend>Her songs</legend>
           <p class="step-intro">Ana plays every song from a YouTube link. Paste the link for each one below.</p>
           <details class="how">
@@ -175,6 +190,179 @@ Isabella Ramírez"></textarea>
             <span>Baile del Dólar / Money Train song <small>optional</small></span>
             <small class="hint">Optional: provide link if having a Baile del Dólar / Money Train.</small>
             <input name="song_money" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+        </fieldset>
+        <fieldset class="step" data-event="wedding" data-title="Let’s start with the couple">
+          <legend>Let’s start with the couple</legend>
+          <p class="step-intro">Tell us who is getting married and who their parents are.</p>
+          <label class="field">
+            <span>Names of the couple</span>
+            <small class="hint">Both names, the way you’d like Ana to announce you.</small>
+            <input name="w_couple" placeholder="Sofía Ramírez &amp; Daniel Cruz" required>
+          </label>
+          <label class="field">
+            <span>Parents of the bride <small>optional</small></span>
+            <small class="hint">Names of her parents, if they will take part in the ceremony.</small>
+            <input name="w_bride_parents" placeholder="Roberto y Lucía Ramírez">
+          </label>
+          <label class="field">
+            <span>Parents of the groom <small>optional</small></span>
+            <small class="hint">Names of his parents, if they will take part in the ceremony.</small>
+            <input name="w_groom_parents" placeholder="Miguel y Elena Cruz">
+          </label>
+        </fieldset>
+        <fieldset class="step" data-event="wedding" data-title="The wedding party">
+          <legend>The wedding party</legend>
+          <p class="step-intro">Type one name per line, in the order they will walk in. If you’re not sure yet, leave it blank and send it later.</p>
+          <label class="field">
+            <span>Bridesmaids: full names <small>optional</small></span>
+            <small class="hint">Full names, one per line, in the exact order they will appear in the lineup.</small>
+            <textarea name="w_bridesmaids" rows="5" placeholder="Valeria Cruz
+Camila Soto
+Mariana Díaz"></textarea>
+          </label>
+          <label class="field">
+            <span>Groomsmen: full names <small>optional</small></span>
+            <small class="hint">Full names, one per line, in the exact order they will appear in the lineup.</small>
+            <textarea name="w_groomsmen" rows="5" placeholder="Carlos Méndez
+Diego López
+Andrés Torres"></textarea>
+          </label>
+          <label class="field">
+            <span>Maid or matron of honor <small>optional</small></span>
+            
+            <input name="w_maid_of_honor" placeholder="Ana Torres">
+          </label>
+          <label class="field">
+            <span>Best man <small>optional</small></span>
+            
+            <input name="w_best_man" placeholder="Luis Ramírez">
+          </label>
+          <label class="field">
+            <span>Flower girl(s) and ring bearer(s) <small>optional</small></span>
+            <small class="hint">One name per line, in the order they will appear.</small>
+            <textarea name="w_little_ones" rows="5" placeholder="Mía Cruz (flower girl)
+Leo Soto (ring bearer)"></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="step" data-event="wedding" data-title="Ceremony padrinos">
+          <legend>Ceremony padrinos</legend>
+          <p class="step-intro">Who is giving each tradition or gift during the ceremony? Leave any blank if nobody is giving it.</p>
+          <label class="field">
+            <span>Padrinos de lazo (the lasso) <small>optional</small></span>
+            
+            <input name="w_padrinos_lazo" placeholder="Tío Jorge y Tía Marta">
+          </label>
+          <label class="field">
+            <span>Padrinos de arras (the coins) <small>optional</small></span>
+            
+            <input name="w_padrinos_arras">
+          </label>
+          <label class="field">
+            <span>Padrinos de anillos (the rings) <small>optional</small></span>
+            
+            <input name="w_padrinos_anillos">
+          </label>
+          <label class="field">
+            <span>Padrinos de biblia y rosario (bible and rosary) <small>optional</small></span>
+            
+            <input name="w_padrinos_biblia">
+          </label>
+          <label class="field">
+            <span>Padrinos de cojines (kneeling pillows) <small>optional</small></span>
+            
+            <input name="w_padrinos_cojines">
+          </label>
+          <label class="field">
+            <span>Padrinos de ramo (the bouquet) <small>optional</small></span>
+            
+            <input name="w_padrinos_ramo">
+          </label>
+          <label class="field">
+            <span>Other padrinos or special roles <small>optional</small></span>
+            <small class="hint">Anyone else with a role in the ceremony, and what they do.</small>
+            <textarea name="w_other_padrinos" rows="5" placeholder="Tía Rosa: lectura"></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="step" data-event="wedding" data-title="Dances and special moments">
+          <legend>Dances and special moments</legend>
+          <p class="step-intro">A few quick questions about the party.</p>
+          <label class="field">
+            <span>Will you be having a money dance (Baile del Billete)?</span>
+            
+            <select name="w_money_dance" required><option value="">Choose one</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          </label>
+          <label class="field">
+            <span>Will there be a bouquet toss? <small>optional</small></span>
+            
+            <select name="w_bouquet"><option value="">Choose one</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          </label>
+          <label class="field">
+            <span>Will there be a garter toss? <small>optional</small></span>
+            
+            <select name="w_garter"><option value="">Choose one</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          </label>
+          <label class="field">
+            <span>Will you have a surprise dance? <small>optional</small></span>
+            
+            <select name="w_surprise"><option value="">Choose one</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          </label>
+          <label class="field">
+            <span>Any other special moments? <small>optional</small></span>
+            <small class="hint">For example cake cutting, toasts, an anniversary dance or a special send-off. Tell Ana what you’d like and roughly when.</small>
+            <textarea name="w_moments" rows="5" placeholder="Cake cutting after dinner"></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="step" data-event="wedding" data-title="Your songs">
+          <legend>Your songs</legend>
+          <p class="step-intro">Ana plays every song from a YouTube link. Paste the link for each one below.</p>
+          <details class="how">
+            <summary>How do I get a YouTube link?</summary>
+            <ol>
+              <li>Open the song on YouTube.</li>
+              <li>Tap <strong>Share</strong>, then <strong>Copy link</strong>.</li>
+              <li>Come back here and paste it in the box.</li>
+            </ol>
+          </details>
+          <label class="field">
+            <span>Wedding party entrance song <small>optional</small></span>
+            <small class="hint">Paste the YouTube link for this moment.</small>
+            <input name="w_song_party" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Couple’s grand entrance song <small>optional</small></span>
+            <small class="hint">Paste the YouTube link for this moment.</small>
+            <input name="w_song_couple" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>First dance song <small>optional</small></span>
+            <small class="hint">Paste the YouTube link for this moment.</small>
+            <input name="w_song_first" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Father/daughter dance song <small>optional</small></span>
+            <small class="hint">Paste the YouTube link for this moment.</small>
+            <input name="w_song_father" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Mother/son dance song <small>optional</small></span>
+            <small class="hint">Paste the YouTube link for this moment.</small>
+            <input name="w_song_mother" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Money dance song <small>optional</small></span>
+            <small class="hint">Paste the YouTube link for this moment.</small>
+            <input name="w_song_money" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Bouquet / garter toss song <small>optional</small></span>
+            <small class="hint">Paste the YouTube link for this moment.</small>
+            <input name="w_song_bouquet" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          </label>
+          <label class="field">
+            <span>Last dance song <small>optional</small></span>
+            <small class="hint">Paste the YouTube link for this moment.</small>
+            <input name="w_song_last" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
           </label>
         </fieldset>
         <fieldset class="step" data-title="Who should Ana talk to?">

@@ -14,6 +14,7 @@
     badLink: 'Eso no parece un enlace. Debe empezar con https://', goodLink: 'Enlace listo',
     saved: 'Se guardó automáticamente en este dispositivo.', restored: 'Recuperamos tus respuestas anteriores.', startOver: 'Empezar de nuevo',
     badEmail: 'Revisa tu correo electrónico.',
+    pickEvent: 'Elige tu evento para empezar',
     addSong: '+ Agregar enlace', removeSong: 'Quitar', songsHow: 'Toca “+ Agregar enlace” en cada momento que tenga una canción.',
     noSongs: 'Aún no has agregado ninguna canción, y la música hace muy especial el gran día. ¿Seguro que quieres omitirlas por ahora?', skip: 'Omitir por ahora',
   } : {
@@ -25,12 +26,15 @@
     badLink: 'That doesn’t look like a link. It should start with https://', goodLink: 'Link looks good',
     saved: 'Saved automatically on this device.', restored: 'We brought back your earlier answers.', startOver: 'Start over',
     badEmail: 'Please check the email address.',
+    pickEvent: 'Choose your event to begin',
     addSong: '+ Add song link', removeSong: 'Remove', songsHow: 'Tap “+ Add song link” on each moment that has a song.',
     noSongs: 'You haven’t added any songs yet, and music makes the big day special. Are you sure you want to skip them for now?', skip: 'Skip for now',
   };
   const KEY = 'ao-presentation-draft';
   const welcome = form.querySelector('[data-welcome]');
-  const sets = [...form.querySelectorAll('fieldset.step')];
+  const allSets = [...form.querySelectorAll('fieldset.step')];
+  let sets = allSets.slice(); // only the fieldsets for the chosen event (+ the shared ones)
+  const eventInput = form.querySelector('[name="event"]');
   const plain = form.querySelector('.nav-plain');
   const submitBtn = plain.querySelector('button[type="submit"]');
   const hint = plain.querySelector('.form-hint');
@@ -42,7 +46,7 @@
   welcome.hidden = false;
   const bar = document.createElement('div');
   bar.className = 'progress';
-  bar.innerHTML = `<p class="progress-label" aria-live="polite"></p><div class="progress-track" aria-hidden="true">${[...sets, 0].map(() => '<span></span>').join('')}</div>`;
+  bar.innerHTML = '<p class="progress-label" aria-live="polite"></p><div class="progress-track" aria-hidden="true"></div>';
   form.prepend(bar);
   const reviewEl = document.createElement('div');
   reviewEl.className = 'review';
@@ -65,8 +69,22 @@
   welcome.append(note);
 
   // steps: 0 welcome, 1..n fieldsets, n+1 review
-  const last = sets.length + 1;
+  let last = sets.length + 1;
   let step = 0;
+
+  // The first question: wedding or quinceañera. It decides which fieldsets are used.
+  const cards = [...form.querySelectorAll('.event-card')];
+  const applyEvent = (ev) => {
+    if (eventInput) eventInput.value = ev;
+    sets = allSets.filter((fs) => !fs.dataset.event || fs.dataset.event === ev);
+    allSets.forEach((fs) => { fs.disabled = !!fs.dataset.event && fs.dataset.event !== ev; });
+    last = sets.length + 1;
+    bar.querySelector('.progress-track').innerHTML = [...sets, 0].map(() => '<span></span>').join('');
+    cards.forEach((c) => { const on = c.dataset.event === ev; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
+    form.querySelectorAll('.event-details').forEach((d) => { d.hidden = d.dataset.for !== ev; });
+    next.disabled = step === 0 && !ev;
+  };
+  cards.forEach((c) => c.addEventListener('click', () => { applyEvent(c.dataset.event); save(); next.focus({ preventScroll: true }); }));
 
   const save = () => {
     try {
@@ -84,11 +102,13 @@
         if (el && v) { el.value = v; any = true; }
       }
       if (any) {
-        step = Math.min(Math.max(saved.step || 0, 0), last);
+        step = Math.max(saved.step || 0, 0);
+        if (eventInput && !eventInput.value && saved.values && saved.values.quince) eventInput.value = 'quince'; // drafts from before the event question
         note.innerHTML = `${T.restored} <button type="button" class="linklike">${T.startOver}</button>`;
         note.querySelector('button').addEventListener('click', () => {
           try { localStorage.removeItem(KEY); } catch {}
           form.reset();
+          applyEvent('');
           if (form._syncSongs) form._syncSongs();
           form.querySelectorAll('.link-status').forEach((s) => (s.textContent = ''));
           step = 0; note.textContent = ''; show(0);
@@ -141,7 +161,7 @@
   function show(i, focus = true) {
     step = i;
     welcome.hidden = i !== 0;
-    sets.forEach((fs, k) => { fs.hidden = k + 1 !== i; });
+    allSets.forEach((fs) => { fs.hidden = sets[i - 1] !== fs; });
     reviewEl.hidden = i !== last;
     if (i === last) renderReview();
     skipArmed = false;
@@ -152,6 +172,8 @@
     next.hidden = i === last;
     plain.hidden = i !== last;
     next.textContent = i === 0 ? T.begin : i === last - 1 ? T.review : T.next;
+    next.disabled = i === 0 && !(eventInput && eventInput.value);
+    next.title = next.disabled ? T.pickEvent : '';
     submitBtn.textContent = T.send;
     bar.hidden = i === 0;
     bar.querySelector('.progress-label').textContent = i === 0 ? '' : `${T.stepOf(i, last)}${i <= sets.length ? ` · ${sets[i - 1].dataset.title}` : ''}`;
@@ -256,6 +278,7 @@
   const restored = restore();
   form.querySelectorAll('input[type="url"]').forEach((el) => el._check());
   form._syncSongs();
-  show(restored && step > 0 ? step : 0, false);
+  applyEvent(eventInput ? eventInput.value : '');
+  show(restored && step > 0 && eventInput && eventInput.value ? Math.min(step, last) : 0, false);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 })();
