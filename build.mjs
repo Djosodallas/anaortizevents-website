@@ -135,7 +135,7 @@ const crumbs = (items) => ({
 
 // Cache-busting: asset links carry a hash of the file, so a deploy never pairs new HTML with old CSS/JS.
 const ver = (f) => createHash('sha1').update(readFileSync(join(root, 'public', f))).digest('hex').slice(0, 10);
-const ASSET_V = { css: ver('styles.css'), js: ver('main.js') };
+const ASSET_V = { css: ver('styles.css'), js: ver('main.js'), wiz: ver('wizard.js') };
 
 function head(lang, { title, description, path, alt, noindex, extra = '', ogtype = 'website', graph = [] }) {
   const L = LANGS[lang];
@@ -198,7 +198,7 @@ const footer = (lang) =>
 function write(path, html) {
   const out = join(dist, fileFor(path));
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, html);
+  writeFileSync(out, html.replace('src="/wizard.js"', `src="/wizard.js?v=${ASSET_V.wiz}"`));
 }
 
 // ---------- Reviews and gallery (src/data/*.json) ----------
