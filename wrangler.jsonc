@@ -23,7 +23,9 @@
   // Contact form → Ana's inbox via Email Routing on anaortiz.events (destination verified).
   // Google Drive filing for the presentation form: set DRIVE_WEBAPP_URL (the deployed
   // Apps Script web app, see README) and the Wrangler secret DRIVE_WEBAPP_SECRET.
-  // "vars": { "DRIVE_WEBAPP_URL": "https://script.google.com/macros/s/.../exec" },
+  "vars": {
+    "DRIVE_WEBAPP_URL": "https://script.google.com/macros/s/AKfycbyuxmQBAWc2STfImwmP0Vp3WNDYWbWyO8XJldEauIzWbI5_K13g1GD_BFEJtWxcN3iJ/exec"
+  },
   "send_email": [
     { "name": "INQUIRY_EMAIL", "destination_address": "anaortizevents@gmail.com" }
   ]

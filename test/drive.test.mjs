@@ -36,7 +36,7 @@ function runScript(body, { existing = false } = {}) {
     getFoldersByName: (n) => { const hit = existing ? [mkFolder(n)] : []; return { hasNext: () => hit.length > 0, next: () => hit[0] }; },
     createFolder: (n) => { log.folders.push(n); return mkFolder(n); },
   };
-  const para = (t) => { const p = { t, setText(x) { this.t = x; log.doc.push(x); return this; }, setHeading() { return this; }, editAsText: () => ({ setBold: () => p }) }; return p; };
+  const para = (t) => { const p = { t, setText(x) { this.t = x; log.doc.push(x); }, setHeading() {}, editAsText: () => ({ setBold: () => p }) }; return p; };
   const first = para('');
   const ctx = {
     JSON, String, Number, Object, Array,
@@ -44,7 +44,7 @@ function runScript(body, { existing = false } = {}) {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     DriveApp: {
       getFolderById: () => parent,
-      getFileById: () => ({ moveTo: (f) => { log.moved = f.name; }, getUrl: () => 'https://docs/DOC' }),
+      getFileById: () => ({ moveTo: (f) => { log.moved = f.name; }, getUrl: () => 'https://docs/DOC', setTrashed: () => { log.trashed = true; } }),
     },
     DocumentApp: {
       ParagraphHeading: { HEADING1: 1, HEADING2: 2, NORMAL: 0 },
@@ -78,4 +78,11 @@ test('script: an existing client folder is reused, not duplicated', () => {
   const r = runScript({ ...payload, token: env.DRIVE_WEBAPP_SECRET }, { existing: true });
   assert.equal(r.out.ok, true);
   assert.deepEqual(r.log.folders, []);
+});
+
+test('script: a failure while building the Doc trashes the half-built Doc', () => {
+  // a section without rows is fine, but a null section title forces an error path
+  const r = runScript({ ...payload, sections: [null], token: env.DRIVE_WEBAPP_SECRET });
+  assert.equal(r.out.ok, false);
+  assert.equal(r.log.trashed, true);
 });

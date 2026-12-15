@@ -39,20 +39,34 @@ function file_(d) {
   }
 
   const doc = DocumentApp.create(clean_(d.docTitle) || 'Form');
-  const body = doc.getBody();
-  body.getParagraphs()[0].setText(String(d.heading || name)).setHeading(DocumentApp.ParagraphHeading.HEADING1);
-  if (d.subtitle) body.appendParagraph(String(d.subtitle));
-  (d.sections || []).forEach(function (sec) {
-    body.appendParagraph(String(sec.title)).setHeading(DocumentApp.ParagraphHeading.HEADING2);
-    (sec.rows || []).forEach(function (r) {
-      body.appendParagraph(String(r.label)).setHeading(DocumentApp.ParagraphHeading.NORMAL).editAsText().setBold(true);
-      body.appendParagraph(String(r.value)).setHeading(DocumentApp.ParagraphHeading.NORMAL).editAsText().setBold(false);
+  const id = doc.getId();
+  try {
+    const body = doc.getBody();
+    const first = body.getParagraphs()[0];
+    first.setText(String(d.heading || name));
+    first.setHeading(DocumentApp.ParagraphHeading.HEADING1);
+    if (d.subtitle) add_(body, d.subtitle, DocumentApp.ParagraphHeading.NORMAL, false);
+    (d.sections || []).forEach(function (sec) {
+      add_(body, sec.title, DocumentApp.ParagraphHeading.HEADING2, false);
+      (sec.rows || []).forEach(function (r) {
+        add_(body, r.label, DocumentApp.ParagraphHeading.NORMAL, true);
+        add_(body, r.value, DocumentApp.ParagraphHeading.NORMAL, false);
+      });
     });
-  });
-  doc.saveAndClose();
-  const file = DriveApp.getFileById(doc.getId());
-  file.moveTo(folder);
-  return { ok: true, folderUrl: folder.getUrl(), docUrl: file.getUrl() };
+    doc.saveAndClose();
+    const file = DriveApp.getFileById(id);
+    file.moveTo(folder);
+    return { ok: true, folderUrl: folder.getUrl(), docUrl: file.getUrl() };
+  } catch (err) {
+    DriveApp.getFileById(id).setTrashed(true); // never leave a half-built Doc behind
+    throw err;
+  }
+}
+
+function add_(body, text, heading, bold) {
+  const p = body.appendParagraph(String(text));
+  p.setHeading(heading);
+  p.editAsText().setBold(bold);
 }
 
 function clean_(s) {
