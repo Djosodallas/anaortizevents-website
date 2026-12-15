@@ -14,6 +14,7 @@
     badLink: 'Eso no parece un enlace. Debe empezar con https://', goodLink: 'Enlace listo',
     saved: 'Se guardó automáticamente en este dispositivo.', restored: 'Recuperamos tus respuestas anteriores.', startOver: 'Empezar de nuevo',
     badEmail: 'Revisa tu correo electrónico.',
+    noSongs: 'Aún no has agregado ninguna canción, y la música hace muy especial el gran día. ¿Seguro que quieres omitirlas por ahora?', skip: 'Omitir por ahora',
   } : {
     stepOf: (n, t, title) => `Step ${n} of ${t}`,
     begin: 'Let’s begin', next: 'Next', back: 'Back', review: 'Review my answers',
@@ -23,6 +24,7 @@
     badLink: 'That doesn’t look like a link. It should start with https://', goodLink: 'Link looks good',
     saved: 'Saved automatically on this device.', restored: 'We brought back your earlier answers.', startOver: 'Start over',
     badEmail: 'Please check the email address.',
+    noSongs: 'You haven’t added any songs yet, and music makes the big day special. Are you sure you want to skip them for now?', skip: 'Skip for now',
   };
   const KEY = 'ao-presentation-draft';
   const welcome = form.querySelector('[data-welcome]');
@@ -139,6 +141,8 @@
     sets.forEach((fs, k) => { fs.hidden = k + 1 !== i; });
     reviewEl.hidden = i !== last;
     if (i === last) renderReview();
+    skipArmed = false;
+    stepError.classList.remove('is-soft');
     stepError.hidden = true;
     formError.hidden = true;
     back.hidden = i === 0;
@@ -159,7 +163,30 @@
     }
   }
 
-  next.addEventListener('click', () => { if (validateStep(step)) show(step + 1); });
+  // Songs are all optional, but if the whole page is blank ask once before moving on.
+  let skipArmed = false;
+  const songFields = (i) => (i >= 1 && i <= sets.length ? fieldsIn(sets[i - 1]).filter((el) => el.type === 'url') : []);
+  const nextLabel = () => (step === 0 ? T.begin : step === last - 1 ? T.review : T.next);
+  const disarmSkip = () => {
+    if (!skipArmed) return;
+    skipArmed = false;
+    stepError.hidden = true;
+    stepError.classList.remove('is-soft');
+    next.textContent = nextLabel();
+  };
+  next.addEventListener('click', () => {
+    if (!validateStep(step)) return;
+    const songs = songFields(step);
+    if (songs.length && !skipArmed && songs.every((el) => !el.value.trim())) {
+      skipArmed = true;
+      stepError.textContent = T.noSongs;
+      stepError.classList.add('is-soft');
+      stepError.hidden = false;
+      next.textContent = T.skip;
+      return;
+    }
+    show(step + 1);
+  });
   back.addEventListener('click', () => show(step - 1));
   // Enter moves forward instead of submitting half a form.
   form.addEventListener('keydown', (e) => {
@@ -189,7 +216,7 @@
     el.addEventListener('blur', check);
     el._check = check;
   });
-  form.addEventListener('input', (e) => { e.target.removeAttribute?.('aria-invalid'); save(); });
+  form.addEventListener('input', (e) => { e.target.removeAttribute?.('aria-invalid'); disarmSkip(); save(); });
 
   const restored = restore();
   form.querySelectorAll('input[type="url"]').forEach((el) => el._check());

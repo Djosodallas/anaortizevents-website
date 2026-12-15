@@ -119,7 +119,7 @@ const PRESENTATION = [
   ['Songs (YouTube links)', [
     ['song_court', 'Court grand entrance song', 300, 'url'],
     ['song_quince', 'Quinceañera’s grand entrance song', 300, 'url'],
-    ['song_gift', 'Gift presentation song', 300, 'url', true],
+    ['song_gift', 'Gift presentation song', 300, 'url'],
     ['song_father', 'Father/daughter dance song', 300, 'url'],
     ['song_mother', 'Mother/daughter dance song', 300, 'url'],
     ['song_siblings', 'Siblings dance song', 300, 'url'],
