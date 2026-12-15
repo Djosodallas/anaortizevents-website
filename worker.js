@@ -94,7 +94,7 @@ const PRESENTATION = [
   ['The quinceañera and her family', [
     ['quince', 'Quinceañera’s name', 200, 'text', true],
     ['father', 'Father of the quinceañera', 200, 'text'],
-    ['mother', 'Mother of the quinceañera', 200, 'text', true],
+    ['mother', 'Mother of the quinceañera', 200, 'text'],
   ]],
   ['The court', [
     ['chambelanes', 'Chambelanes: full names', 3000, 'area'],
