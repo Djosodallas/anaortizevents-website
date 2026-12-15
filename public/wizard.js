@@ -14,6 +14,7 @@
     badLink: 'Eso no parece un enlace. Debe empezar con https://', goodLink: 'Enlace listo',
     saved: 'Se guardó automáticamente en este dispositivo.', restored: 'Recuperamos tus respuestas anteriores.', startOver: 'Empezar de nuevo',
     badEmail: 'Revisa tu correo electrónico.',
+    badPhone: 'Escribe un teléfono completo de 10 dígitos, como (214) 555-0123.',
     pickEvent: 'Elige tu evento para empezar', chooseAbove: 'Elige uno arriba', addName: '+ Agregar otro nombre', addPerson: '+ Agregar nombre', removeName: 'Quitar', fullName: 'Nombre completo', pasteLink: 'Pega el enlace de YouTube', eg: 'Ej.: ',
     skippedBanner: (n) => `Omitiste ${n} pregunta${n === 1 ? '' : 's'} opcional${n === 1 ? '' : 'es'}. Está bien: Ana las puede revisar contigo.`, nothingAdded: 'Nada agregado',
     addSong: '+ Agregar enlace', removeSong: 'Quitar', songsHow: 'Toca “+ Agregar enlace” en cada momento que tenga una canción.',
@@ -27,6 +28,7 @@
     badLink: 'That doesn’t look like a link. It should start with https://', goodLink: 'Link looks good',
     saved: 'Saved automatically on this device.', restored: 'We brought back your earlier answers.', startOver: 'Start over',
     badEmail: 'Please check the email address.',
+    badPhone: 'Please enter a full 10-digit phone number, like (214) 555-0123.',
     pickEvent: 'Choose your event to begin', chooseAbove: 'Choose one above', addName: '+ Add another name', addPerson: '+ Add name', removeName: 'Remove', fullName: 'Full name', pasteLink: 'Paste YouTube link', eg: 'e.g. ',
     skippedBanner: (n) => `You skipped ${n} optional question${n === 1 ? '' : 's'}. That’s fine: Ana can go over ${n === 1 ? 'it' : 'them'} with you.`, nothingAdded: 'Nothing added',
     addSong: '+ Add song link', removeSong: 'Remove', songsHow: 'Tap “+ Add song link” on each moment that has a song.',
@@ -122,11 +124,13 @@
     } catch { return false; }
   };
 
+  const validPhone = (v) => { let d = String(v).replace(/\D/g, ''); if (d.length > 10 && d[0] === '1') d = d.slice(1); return d.length === 10 && /^[2-9]\d{2}[2-9]\d{6}$/.test(d) && !/^(\d)\1{9}$/.test(d); };
   const fieldsIn = (fs) => [...fs.querySelectorAll('input, textarea, select')].filter((el) => !el.closest('.name-row'));
   const isBad = (el) => {
     const v = el.value.trim();
     if (el.required && !v) return 'missing';
     if (v && el.type === 'email' && !el.checkValidity()) return 'email';
+    if (v && el.type === 'tel' && !validPhone(v)) return 'phone';
     if (v && el.type === 'url' && !/^https?:\/\/[^\s<>]+$/i.test(v)) return 'link';
     return '';
   };
@@ -142,7 +146,7 @@
     const msg = document.createElement('small');
     msg.className = 'field-error';
     msg.setAttribute('role', 'alert');
-    msg.textContent = kind === 'link' ? T.badLink : kind === 'email' ? T.badEmail : T.needed;
+    msg.textContent = kind === 'link' ? T.badLink : kind === 'email' ? T.badEmail : kind === 'phone' ? T.badPhone : T.needed;
     f.append(msg);
     f.querySelector('.yn')?.classList.add('is-invalid');
   };
@@ -155,7 +159,8 @@
       if (bad) { fieldError(el, bad); if (!first) first = el; } else clearFieldError(el);
     }
     if (first) {
-      stepError.textContent = isBad(first) === 'link' ? T.badLink : isBad(first) === 'email' ? T.badEmail : T.needFields;
+      const why = isBad(first);
+      stepError.textContent = why === 'link' ? T.badLink : why === 'email' ? T.badEmail : why === 'phone' ? T.badPhone : T.needFields;
       stepError.hidden = false;
       focusEl(first);
       return false;

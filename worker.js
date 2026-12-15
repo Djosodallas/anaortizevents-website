@@ -9,6 +9,15 @@ const FROM = 'inquiries@anaortiz.events';
 const CANONICAL_HOST = 'www.anaortiz.events';
 const LIMITS = { type: 20, name: 120, quince: 120, email: 200, phone: 40, date: 20, venue: 200, message: 4000 };
 
+// US phone: 10 digits (a leading 1 is dropped), area code and exchange start 2-9, not one repeated digit.
+// Returns "(214) 555-0123", or '' when it is not a real-looking number.
+function cleanPhone(raw) {
+  let d = String(raw).replace(/\D/g, '');
+  if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d) || /^(\d)\1{9}$/.test(d)) return '';
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -50,6 +59,10 @@ async function handleInquiry(request, env) {
   if (missing.length) return json({ error: es ? 'Agrega tu nombre, correo y la fecha del evento.' : `Add your ${missing.join(', ')}.` }, 400);
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(f.email)) return json({ error: es ? 'Revisa tu correo electrónico.' : 'Check the email address.' }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return json({ error: es ? 'Revisa la fecha del evento.' : 'Check the event date.' }, 400);
+  if (f.phone) {
+    f.phone = cleanPhone(f.phone);
+    if (!f.phone) return json({ error: es ? 'Escribe un teléfono completo de 10 dígitos, como (214) 555-0123.' : 'Enter a full 10-digit phone number, like (214) 555-0123.' }, 400);
+  }
 
   const kind = { wedding: 'Wedding', quinceanera: 'Quinceañera', other: 'Event' }[f.type] || 'Event';
   const prettyDate = new Date(`${f.date}T12:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
@@ -198,6 +211,8 @@ async function handlePresentation(request, env) {
   }
   if (missing.length) return json({ error: es ? 'Faltan campos obligatorios.' : `Complete the required fields: ${missing.join(', ')}.` }, 400);
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(f.email)) return json({ error: es ? 'Revisa tu correo electrónico.' : 'Check the email address.' }, 400);
+  f.phone = cleanPhone(f.phone);
+  if (!f.phone) return json({ error: es ? 'Escribe un teléfono completo de 10 dígitos, como (214) 555-0123.' : 'Enter a full 10-digit phone number, like (214) 555-0123.' }, 400);
   if (badLinks.length) return json({ error: es ? 'Las canciones deben ser enlaces completos de YouTube (que empiecen con https://).' : `Song entries must be full links starting with https://: ${badLinks.join(', ')}.` }, 400);
 
   const lines = [

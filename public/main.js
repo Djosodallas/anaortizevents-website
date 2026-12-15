@@ -7,6 +7,7 @@ const L = ES ? {
   got: (e) => `Ana ya tiene tus datos y te responderá a ${e} con su disponibilidad y una cotización. ¿La necesitas antes? Llama o manda mensaje al 469-970-4473.`,
   failed: 'Tu mensaje no se envió. <a href="#" class="mailto-fallback">Envíalo desde tu app de correo</a> o llama al 469-970-4473.',
   locale: 'es-MX',
+  badPhone: 'Escribe un teléfono completo de 10 dígitos, como (214) 555-0123.',
   missingOnb: (m) => `Completa los campos obligatorios: ${m}.`,
   gotOnb: (e) => `Ana ya tiene tus datos y te escribirá a ${e} si necesita algo más. ¿Algo urgente? Llama o manda mensaje al 469-970-4473.`,
   f: { name: 'Nombre', type: 'Tipo de evento', quince: 'Novios / quinceañera', email: 'Correo', phone: 'Teléfono', date: 'Fecha del evento', venue: 'Salón', subject: 'Consulta de evento', onbSubject: 'Formulario de clientes' },
@@ -18,10 +19,27 @@ const L = ES ? {
   got: (e) => `Ana has your details and will get back to you at ${e} with availability and pricing. Need her sooner? Call or text 469-970-4473.`,
   failed: 'Your message didn’t go through. <a href="#" class="mailto-fallback">Send it from your email app instead</a> or call 469-970-4473.',
   locale: 'en-US',
+  badPhone: 'Please enter a full 10-digit phone number, like (214) 555-0123.',
   missingOnb: (m) => `Complete the required fields: ${m}.`,
   gotOnb: (e) => `Ana has your details and will reach out at ${e} if she needs anything else. Anything urgent? Call or text 469-970-4473.`,
   f: { name: 'Name', type: 'Event type', quince: 'Couple / quinceañera', email: 'Email', phone: 'Phone', date: 'Event date', venue: 'Venue', subject: 'Event inquiry', onbSubject: 'Client form' },
 };
+
+// Phone boxes format themselves as (214) 555-0123 while typing; only real 10-digit US numbers pass.
+const phoneDigits = (v) => { let d = String(v).replace(/\D/g, ''); if (d.length > 10 && d[0] === '1') d = d.slice(1); return d.slice(0, 10); };
+const formatPhone = (v) => {
+  const d = phoneDigits(v);
+  if (d.length < 4) return d.length ? `(${d}` : '';
+  if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+};
+const validPhone = (v) => { const d = phoneDigits(v); return d.length === 10 && /^[2-9]\d{2}[2-9]\d{6}$/.test(d) && !/^(\d)\1{9}$/.test(d); };
+document.querySelectorAll('input[type="tel"]').forEach((el) => {
+  el.setAttribute('inputmode', 'tel');
+  el.setAttribute('maxlength', '14');
+  if (!el.placeholder) el.placeholder = '(214) 555-0123';
+  el.addEventListener('input', () => { el.value = formatPhone(el.value); });
+});
 
 // Google Analytics events. The GA4 tag itself is in <head> (see build.mjs).
 // Fire-and-forget: never delays a tap or the form.
@@ -75,6 +93,15 @@ if (form) {
       const firstBad = form.querySelector('[aria-invalid="true"]');
       form.dispatchEvent(new CustomEvent('showfield', { detail: firstBad }));
       firstBad.focus();
+      return;
+    }
+    const badPhone = [...form.querySelectorAll('input[type="tel"]:not(:disabled)')].find((el) => el.value.trim() && !validPhone(el.value));
+    if (badPhone) {
+      badPhone.setAttribute('aria-invalid', 'true');
+      error.textContent = L.badPhone;
+      error.hidden = false;
+      form.dispatchEvent(new CustomEvent('showfield', { detail: badPhone }));
+      badPhone.focus();
       return;
     }
     error.hidden = true;
