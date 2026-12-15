@@ -662,3 +662,5 @@ p { margin: 0 0 1em; }
 .event-details { margin-top: 8px; }
 .wiz-next:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 560px) { .event-choice { grid-template-columns: 1fr; } }
+
+.pres legend:focus, .pres .review h2:focus, .pres .welcome h2:focus { outline: none; }

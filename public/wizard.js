@@ -31,6 +31,7 @@
     noSongs: 'You haven’t added any songs yet, and music makes the big day special. Are you sure you want to skip them for now?', skip: 'Skip for now',
   };
   const KEY = 'ao-presentation-draft';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const welcome = form.querySelector('[data-welcome]');
   const allSets = [...form.querySelectorAll('fieldset.step')];
   let sets = allSets.slice(); // only the fieldsets for the chosen event (+ the shared ones)
@@ -280,5 +281,4 @@
   form._syncSongs();
   applyEvent(eventInput ? eventInput.value : '');
   show(restored && step > 0 && eventInput && eventInput.value ? Math.min(step, last) : 0, false);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 })();
