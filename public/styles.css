@@ -636,3 +636,17 @@ p { margin: 0 0 1em; }
   .pres { border-radius: 20px; }
   .wiz-nav .btn { flex: 1; padding: 0 16px; }
 }
+
+/* Song list: collapsed rows with "+ Add song link" */
+.song-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.song-row .field { flex: 1 1 auto; margin: 0; min-width: 0; }
+.song-row.is-closed .field > :not(span:first-child) { display: none; }
+.song-row .field > span:first-child small { display: none; }
+.song-row.is-open { flex-wrap: wrap; align-items: flex-start; }
+.song-row.is-open .field { flex: 1 1 100%; order: 1; }
+.song-row.is-open .song-toggle { order: 2; }
+.song-toggle { flex: none; font: inherit; font-weight: 600; font-size: .92rem; color: var(--rosa); background: transparent; border: 1.5px solid var(--rosa); border-radius: 999px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
+.song-toggle:hover { background: var(--rosa); color: #fff; }
+.song-row.is-open .song-toggle { color: var(--plum); border-color: var(--line); font-weight: 500; padding: 6px 14px; }
+.song-row.is-open .song-toggle:hover { background: var(--blush); color: var(--plum); }
+.song-toggle:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }

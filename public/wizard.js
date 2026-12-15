@@ -14,6 +14,7 @@
     badLink: 'Eso no parece un enlace. Debe empezar con https://', goodLink: 'Enlace listo',
     saved: 'Se guardó automáticamente en este dispositivo.', restored: 'Recuperamos tus respuestas anteriores.', startOver: 'Empezar de nuevo',
     badEmail: 'Revisa tu correo electrónico.',
+    addSong: '+ Agregar enlace', removeSong: 'Quitar', songsHow: 'Toca “+ Agregar enlace” en cada momento que tenga una canción.',
     noSongs: 'Aún no has agregado ninguna canción, y la música hace muy especial el gran día. ¿Seguro que quieres omitirlas por ahora?', skip: 'Omitir por ahora',
   } : {
     stepOf: (n, t, title) => `Step ${n} of ${t}`,
@@ -24,6 +25,7 @@
     badLink: 'That doesn’t look like a link. It should start with https://', goodLink: 'Link looks good',
     saved: 'Saved automatically on this device.', restored: 'We brought back your earlier answers.', startOver: 'Start over',
     badEmail: 'Please check the email address.',
+    addSong: '+ Add song link', removeSong: 'Remove', songsHow: 'Tap “+ Add song link” on each moment that has a song.',
     noSongs: 'You haven’t added any songs yet, and music makes the big day special. Are you sure you want to skip them for now?', skip: 'Skip for now',
   };
   const KEY = 'ao-presentation-draft';
@@ -87,6 +89,7 @@
         note.querySelector('button').addEventListener('click', () => {
           try { localStorage.removeItem(KEY); } catch {}
           form.reset();
+          if (form._syncSongs) form._syncSongs();
           form.querySelectorAll('.link-status').forEach((s) => (s.textContent = ''));
           step = 0; note.textContent = ''; show(0);
         });
@@ -216,10 +219,43 @@
     el.addEventListener('blur', check);
     el._check = check;
   });
+  // Songs start as a tidy list of moments; "+ Add song link" opens one box at a time.
+  const songRows = [];
+  form.querySelectorAll('input[type="url"]').forEach((el) => {
+    const field = el.closest('.field');
+    const row = document.createElement('div');
+    row.className = 'song-row';
+    field.before(row);
+    row.append(field);
+    const tog = document.createElement('button');
+    tog.type = 'button';
+    tog.className = 'song-toggle';
+    row.append(tog);
+    const set = (open) => {
+      row.classList.toggle('is-open', open);
+      row.classList.toggle('is-closed', !open);
+      tog.textContent = open ? T.removeSong : T.addSong;
+      tog.setAttribute('aria-expanded', String(open));
+    };
+    tog.addEventListener('click', () => {
+      const open = !row.classList.contains('is-open');
+      if (!open) { el.value = ''; el._check(); el.removeAttribute('aria-invalid'); }
+      set(open);
+      if (open) el.focus();
+      disarmSkip();
+      save();
+    });
+    songRows.push(() => set(!!el.value.trim()));
+    set(false);
+  });
+  form._syncSongs = () => songRows.forEach((fn) => fn());
+  const songsIntro = form.querySelector('fieldset.step .step-intro + details.how')?.previousElementSibling;
+  if (songsIntro) songsIntro.textContent += ` ${T.songsHow}`;
   form.addEventListener('input', (e) => { e.target.removeAttribute?.('aria-invalid'); disarmSkip(); save(); });
 
   const restored = restore();
   form.querySelectorAll('input[type="url"]').forEach((el) => el._check());
+  form._syncSongs();
   show(restored && step > 0 ? step : 0, false);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 })();
