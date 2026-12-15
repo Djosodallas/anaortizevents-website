@@ -14,7 +14,8 @@
     badLink: 'Eso no parece un enlace. Debe empezar con https://', goodLink: 'Enlace listo',
     saved: 'Se guardó automáticamente en este dispositivo.', restored: 'Recuperamos tus respuestas anteriores.', startOver: 'Empezar de nuevo',
     badEmail: 'Revisa tu correo electrónico.',
-    pickEvent: 'Elige tu evento para empezar',
+    pickEvent: 'Elige tu evento para empezar', chooseAbove: 'Elige uno arriba', addName: '+ Agregar otro nombre', addPerson: '+ Agregar nombre', removeName: 'Quitar', fullName: 'Nombre completo', pasteLink: 'Pega el enlace de YouTube', eg: 'Ej.: ',
+    skippedBanner: (n) => `Omitiste ${n} pregunta${n === 1 ? '' : 's'} opcional${n === 1 ? '' : 'es'}. Está bien: Ana las puede revisar contigo.`, nothingAdded: 'Nada agregado',
     addSong: '+ Agregar enlace', removeSong: 'Quitar', songsHow: 'Toca “+ Agregar enlace” en cada momento que tenga una canción.',
     noSongs: 'Aún no has agregado ninguna canción, y la música hace muy especial el gran día. ¿Seguro que quieres omitirlas por ahora?', skip: 'Omitir por ahora',
   } : {
@@ -26,7 +27,8 @@
     badLink: 'That doesn’t look like a link. It should start with https://', goodLink: 'Link looks good',
     saved: 'Saved automatically on this device.', restored: 'We brought back your earlier answers.', startOver: 'Start over',
     badEmail: 'Please check the email address.',
-    pickEvent: 'Choose your event to begin',
+    pickEvent: 'Choose your event to begin', chooseAbove: 'Choose one above', addName: '+ Add another name', addPerson: '+ Add name', removeName: 'Remove', fullName: 'Full name', pasteLink: 'Paste YouTube link', eg: 'e.g. ',
+    skippedBanner: (n) => `You skipped ${n} optional question${n === 1 ? '' : 's'}. That’s fine: Ana can go over ${n === 1 ? 'it' : 'them'} with you.`, nothingAdded: 'Nothing added',
     addSong: '+ Add song link', removeSong: 'Remove', songsHow: 'Tap “+ Add song link” on each moment that has a song.',
     noSongs: 'You haven’t added any songs yet, and music makes the big day special. Are you sure you want to skip them for now?', skip: 'Skip for now',
   };
@@ -84,6 +86,7 @@
     cards.forEach((c) => { const on = c.dataset.event === ev; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
     form.querySelectorAll('.event-details').forEach((d) => { d.hidden = d.dataset.for !== ev; });
     next.disabled = step === 0 && !ev;
+    if (step === 0) next.textContent = ev ? T.begin : T.chooseAbove;
   };
   cards.forEach((c) => c.addEventListener('click', () => { applyEvent(c.dataset.event); save(); next.focus({ preventScroll: true }); }));
 
@@ -110,7 +113,7 @@
           try { localStorage.removeItem(KEY); } catch {}
           form.reset();
           applyEvent('');
-          if (form._syncSongs) form._syncSongs();
+          if (form._syncAll) form._syncAll();
           form.querySelectorAll('.link-status').forEach((s) => (s.textContent = ''));
           step = 0; note.textContent = ''; show(0);
         });
@@ -119,7 +122,7 @@
     } catch { return false; }
   };
 
-  const fieldsIn = (fs) => [...fs.querySelectorAll('input, textarea, select')];
+  const fieldsIn = (fs) => [...fs.querySelectorAll('input, textarea, select')].filter((el) => !el.closest('.name-row'));
   const isBad = (el) => {
     const v = el.value.trim();
     if (el.required && !v) return 'missing';
@@ -127,18 +130,34 @@
     if (v && el.type === 'url' && !/^https?:\/\/[^\s<>]+$/i.test(v)) return 'link';
     return '';
   };
+  const focusEl = (el) => (el.hidden || el.type === 'hidden' ? el.closest('.field').querySelector('button, input:not([hidden])') : el)?.focus();
+  const clearFieldError = (el) => {
+    const f = el.closest('.field');
+    f?.querySelectorAll('.field-error').forEach((n) => n.remove());
+    f?.querySelector('.yn')?.classList.remove('is-invalid');
+  };
+  const fieldError = (el, kind) => {
+    clearFieldError(el);
+    const f = el.closest('.field');
+    const msg = document.createElement('small');
+    msg.className = 'field-error';
+    msg.setAttribute('role', 'alert');
+    msg.textContent = kind === 'link' ? T.badLink : kind === 'email' ? T.badEmail : T.needed;
+    f.append(msg);
+    f.querySelector('.yn')?.classList.add('is-invalid');
+  };
   const validateStep = (i) => {
     if (i < 1 || i > sets.length) return true;
     let first = null;
     for (const el of fieldsIn(sets[i - 1])) {
       const bad = isBad(el);
       el.setAttribute('aria-invalid', String(!!bad));
-      if (bad && !first) first = el;
+      if (bad) { fieldError(el, bad); if (!first) first = el; } else clearFieldError(el);
     }
     if (first) {
       stepError.textContent = isBad(first) === 'link' ? T.badLink : isBad(first) === 'email' ? T.badEmail : T.needFields;
       stepError.hidden = false;
-      first.focus();
+      focusEl(first);
       return false;
     }
     stepError.hidden = true;
@@ -146,16 +165,19 @@
   };
 
   const renderReview = () => {
+    let skipped = 0;
     const parts = sets.map((fs, i) => {
-      const rows = fieldsIn(fs).map((el) => {
+      const rows = fieldsIn(fs).filter((el) => el.type !== 'hidden').map((el) => {
         const raw = el.value.trim();
         const shown = el.tagName === 'SELECT' ? (el.selectedOptions[0]?.value ? el.selectedOptions[0].textContent : '') : raw;
+        if (!shown && !el.required) { skipped += 1; return ''; }
         const miss = !shown && el.required;
-        return `<div class="rv-row${miss ? ' is-missing' : ''}"><dt>${esc(labelOf(el))}</dt><dd>${shown ? esc(shown) : `<em>${miss ? T.needed : T.empty}</em>`}</dd></div>`;
+        return `<div class="rv-row${miss ? ' is-missing' : ''}"><dt>${esc(labelOf(el))}</dt><dd>${shown ? esc(shown) : `<em>${T.needed}</em>`}</dd></div>`;
       }).join('');
-      return `<section class="rv-sec"><header><h3>${esc(fs.dataset.title)}</h3><button type="button" class="linklike" data-go="${i + 1}">${T.change}</button></header><dl>${rows}</dl></section>`;
+      return `<section class="rv-sec"><header><h3>${esc(fs.dataset.title)}</h3><button type="button" class="linklike" data-go="${i + 1}">${T.change}</button></header><dl>${rows || `<p class="rv-none">${T.nothingAdded}</p>`}</dl></section>`;
     });
-    reviewEl.innerHTML = `<h2 tabindex="-1">${T.reviewTitle}</h2><p class="step-intro">${T.reviewIntro}</p>${parts.join('')}`;
+    const banner = skipped ? `<p class="rv-skipped">${T.skippedBanner(skipped)}</p>` : '';
+    reviewEl.innerHTML = `<h2 tabindex="-1">${T.reviewTitle}</h2><p class="step-intro">${T.reviewIntro}</p>${banner}${parts.join('')}`;
     reviewEl.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.go))));
   };
 
@@ -175,6 +197,8 @@
     next.textContent = i === 0 ? T.begin : i === last - 1 ? T.review : T.next;
     next.disabled = i === 0 && !(eventInput && eventInput.value);
     next.title = next.disabled ? T.pickEvent : '';
+    if (next.disabled) next.textContent = T.chooseAbove;
+    form.closest('.stage')?.classList.toggle('is-started', i > 0);
     submitBtn.textContent = T.send;
     bar.hidden = i === 0;
     bar.querySelector('.progress-label').textContent = i === 0 ? '' : `${T.stepOf(i, last)}${i <= sets.length ? ` · ${sets[i - 1].dataset.title}` : ''}`;
@@ -224,7 +248,7 @@
   // main.js asks us to reveal a field the final check found incomplete.
   form.addEventListener('showfield', (e) => {
     const k = sets.findIndex((fs) => fs.contains(e.detail));
-    if (k >= 0) { show(k + 1, false); e.detail.focus(); }
+    if (k >= 0) { show(k + 1, false); focusEl(e.detail); }
   });
 
   // Gentle live check on song links.
@@ -242,9 +266,9 @@
     el.addEventListener('blur', check);
     el._check = check;
   });
-  // Songs start as a tidy list of moments; "+ Add song link" opens one box at a time.
+  // Optional one-line answers (songs, sponsors) start as a tidy list; "+ Add" opens one box at a time.
   const songRows = [];
-  form.querySelectorAll('input[type="url"]').forEach((el) => {
+  const collapsible = (el, addLabel) => {
     const field = el.closest('.field');
     const row = document.createElement('div');
     row.className = 'song-row';
@@ -257,28 +281,153 @@
     const set = (open) => {
       row.classList.toggle('is-open', open);
       row.classList.toggle('is-closed', !open);
-      tog.textContent = open ? T.removeSong : T.addSong;
+      tog.textContent = open ? T.removeName : addLabel;
       tog.setAttribute('aria-expanded', String(open));
     };
     tog.addEventListener('click', () => {
       const open = !row.classList.contains('is-open');
-      if (!open) { el.value = ''; el._check(); el.removeAttribute('aria-invalid'); }
+      if (!open) { el.value = ''; if (el._check) el._check(); el.removeAttribute('aria-invalid'); clearFieldError(el); }
       set(open);
       if (open) el.focus();
       disarmSkip();
+      syncMoney();
       save();
     });
     songRows.push(() => set(!!el.value.trim()));
     set(false);
+  };
+  form.querySelectorAll('input[type="url"]').forEach((el) => { el.placeholder = T.pasteLink; collapsible(el, T.addSong); });
+  form.querySelectorAll('input[name^="sponsor_"]').forEach((el) => collapsible(el, T.addPerson));
+
+  // "Money dance? No" hides the money-dance song.
+  const syncMoney = () => {
+    [['money_train', 'song_money'], ['w_money_dance', 'w_song_money']].forEach(([q, songName]) => {
+      const sel = form.elements[q], song = form.elements[songName];
+      if (!sel || !song) return;
+      const row = song.closest('.song-row');
+      const no = sel.value === 'No';
+      if (no && song.value) { song.value = ''; song._check && song._check(); }
+      if (row) { row.hidden = no; if (no) { row.classList.remove('is-open'); row.classList.add('is-closed'); } }
+    });
+  };
+
+  // One text box per name (numbered, in order); the hidden textarea stays the source of truth.
+  const nameLists = [];
+  ['chambelanes', 'damas', 'siblings', 'padrinos', 'w_bridesmaids', 'w_groomsmen', 'w_little_ones'].forEach((n) => {
+    const ta = form.elements[n];
+    if (!ta) return;
+    const box = document.createElement('div');
+    box.className = 'name-list';
+    const list = document.createElement('ol');
+    list.className = 'name-rows';
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'name-add';
+    add.textContent = T.addName;
+    box.append(list, add);
+    ta.after(box);
+    ta.hidden = true;
+    const write = () => {
+      ta.value = [...list.querySelectorAll('input')].map((i) => i.value.trim()).filter(Boolean).join('\n');
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const makeRow = (v = '') => {
+      const li = document.createElement('li');
+      li.className = 'name-row';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = v;
+      inp.placeholder = T.fullName;
+      inp.autocomplete = 'off';
+      inp.setAttribute('autocapitalize', 'words');
+      inp.setAttribute('enterkeyhint', 'next');
+      inp.setAttribute('aria-label', labelOf(ta));
+      inp.addEventListener('input', write);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!inp.value.trim()) return;
+        const nxt = makeRow();
+        li.after(nxt);
+        nxt.querySelector('input').focus();
+      });
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'name-remove';
+      rm.setAttribute('aria-label', T.removeName);
+      rm.textContent = '×';
+      rm.addEventListener('click', () => {
+        if (list.children.length > 1) li.remove(); else inp.value = '';
+        write();
+      });
+      li.append(inp, rm);
+      return li;
+    };
+    add.addEventListener('click', () => { const r = makeRow(); list.append(r); r.querySelector('input').focus(); });
+    nameLists.push(() => {
+      const lines = ta.value.split('\n').map((x) => x.trim()).filter(Boolean);
+      list.replaceChildren(...(lines.length ? lines : ['']).map(makeRow));
+    });
   });
+
+  // Yes/No questions become two big buttons instead of a pop-up picker.
+  const ynSyncs = [];
+  form.querySelectorAll('select').forEach((sel) => {
+    const opts = [...sel.options].filter((o) => o.value);
+    const grp = document.createElement('div');
+    grp.className = 'yn';
+    grp.setAttribute('role', 'radiogroup');
+    grp.setAttribute('aria-label', labelOf(sel));
+    const btns = opts.map((o) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'yn-pill';
+      b.setAttribute('role', 'radio');
+      b.dataset.v = o.value;
+      b.textContent = o.textContent;
+      b.addEventListener('click', () => {
+        sel.value = sel.value === o.value && !sel.required ? '' : o.value;
+        sel.removeAttribute('aria-invalid');
+        clearFieldError(sel);
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sync();
+        syncMoney();
+      });
+      grp.append(b);
+      return b;
+    });
+    const sync = () => btns.forEach((b) => { const on = b.dataset.v === sel.value; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    sel.after(grp);
+    sel.hidden = true;
+    ynSyncs.push(sync);
+  });
+
+  form._syncAll = () => { form._syncSongs(); nameLists.forEach((fn) => fn()); ynSyncs.forEach((fn) => fn()); syncMoney(); };
   form._syncSongs = () => songRows.forEach((fn) => fn());
+
+  // Friendlier typing on phones: example text reads as an example, name fields capitalise, Enter = Next.
+  form.querySelectorAll('input').forEach((el) => {
+    if (el.type === 'hidden' || el.closest('.name-row')) return;
+    el.setAttribute('enterkeyhint', 'next');
+    if (el.type === 'text' || !el.getAttribute('type')) {
+      if (el.placeholder && !el.placeholder.startsWith(T.eg)) el.placeholder = T.eg + el.placeholder;
+      if (el.name !== 'email') el.setAttribute('autocapitalize', 'words');
+    }
+  });
+  form.querySelectorAll('textarea').forEach((el) => el.setAttribute('autocapitalize', 'sentences'));
+  const hdr = document.querySelector('.site-header');
+  const setHdr = () => form.style.setProperty('--hdr', `${hdr ? hdr.offsetHeight : 64}px`);
+  setHdr();
+  addEventListener('resize', setHdr);
+
   const songsIntro = form.querySelector('fieldset.step .step-intro + details.how')?.previousElementSibling;
   if (songsIntro) songsIntro.textContent += ` ${T.songsHow}`;
-  form.addEventListener('input', (e) => { e.target.removeAttribute?.('aria-invalid'); disarmSkip(); save(); });
+  form.addEventListener('input', (e) => { e.target.removeAttribute?.('aria-invalid'); if (e.target.closest?.('.field')) clearFieldError(e.target); disarmSkip(); save(); });
 
   const restored = restore();
   form.querySelectorAll('input[type="url"]').forEach((el) => el._check());
-  form._syncSongs();
+  form._syncAll();
   applyEvent(eventInput ? eventInput.value : '');
   show(restored && step > 0 && eventInput && eventInput.value ? Math.min(step, last) : 0, false);
 })();
