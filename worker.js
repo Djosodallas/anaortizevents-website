@@ -148,15 +148,6 @@ const WEDDING = [
     ['w_best_man', 'Best man', 200, 'text'],
     ['w_little_ones', 'Flower girl(s) and ring bearer(s)', 3000, 'area'],
   ]],
-  ['Ceremony padrinos', [
-    ['w_padrinos_lazo', 'Padrinos de lazo (the lasso)', 200, 'text'],
-    ['w_padrinos_arras', 'Padrinos de arras (the coins)', 200, 'text'],
-    ['w_padrinos_anillos', 'Padrinos de anillos (the rings)', 200, 'text'],
-    ['w_padrinos_biblia', 'Padrinos de biblia y rosario (bible and rosary)', 200, 'text'],
-    ['w_padrinos_cojines', 'Padrinos de cojines (kneeling pillows)', 200, 'text'],
-    ['w_padrinos_ramo', 'Padrinos de ramo (the bouquet)', 200, 'text'],
-    ['w_other_padrinos', 'Other padrinos or special roles', 3000, 'area'],
-  ]],
   ['Dances and special moments', [
     ['w_money_dance', 'Will you be having a money dance (Baile del Billete)?', 5, 'yn', true],
     ['w_bouquet', 'Will there be a bouquet toss?', 5, 'yn'],

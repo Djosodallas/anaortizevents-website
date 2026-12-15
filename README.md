@@ -61,7 +61,7 @@ Song fields must be full http(s) links. The pages use `noindex="true"` in their
 `<!--@head-->` line, so they stay out of search, the sitemap and llms.txt, and are not in
 the nav: send the link to clients (the Squarespace page was password-protected; this one is
 not). The first question is Wedding or Quinceañera (`event`); each has its own fieldsets
-(`data-event="quince"` / `"wedding"`, wedding fields are prefixed `w_`) and both share the
+(`data-event="quince"` / `"wedding"`, wedding fields are prefixed `w_`; the wedding form is reception-only, no ceremony questions) and both share the
 main contact + vendors. The wedding questions are a draft for Ana to review. To change a
 field, edit both page files and the `QUINCE` / `WEDDING` lists in worker.js. Header and footer
 link to it as "Client portal".
