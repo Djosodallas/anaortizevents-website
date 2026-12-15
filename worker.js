@@ -121,7 +121,7 @@ const PRESENTATION = [
     ['song_quince', 'Quinceañera’s grand entrance song', 300, 'url'],
     ['song_gift', 'Gift presentation song', 300, 'url', true],
     ['song_father', 'Father/daughter dance song', 300, 'url'],
-    ['song_mother', 'Mother/daughter dance song', 300, 'url', true],
+    ['song_mother', 'Mother/daughter dance song', 300, 'url'],
     ['song_siblings', 'Siblings dance song', 300, 'url'],
     ['song_padrinos', 'Padrino’s dance song', 300, 'url'],
     ['song_money', 'Baile del Dólar / Money Train song', 300, 'url'],
