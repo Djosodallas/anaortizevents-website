@@ -224,8 +224,9 @@
     form.dataset.step = String(i);
     save();
     if (focus) {
-      form.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       const target = i === 0 ? welcome.querySelector('h2') : i === last ? reviewEl.querySelector('h2') : sets[i - 1].querySelector('legend');
+      // Scroll so the step title sits just below the sticky header and progress bar, never under them.
+      (i === 0 ? form : target).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }

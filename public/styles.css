@@ -558,7 +558,7 @@ p { margin: 0 0 1em; }
 
 /* ---------- Quinceañera presentation form: a guided, one-step-at-a-time experience ---------- */
 .stage {
-  position: relative; overflow: hidden; color: #fff;
+  position: relative; overflow: hidden; overflow: clip; color: #fff;
   background: radial-gradient(120% 80% at 80% -10%, var(--plum-2) 0%, var(--plum) 60%);
   padding: clamp(48px, 8vw, 104px) 0 clamp(64px, 9vw, 120px);
 }
@@ -670,7 +670,7 @@ p { margin: 0 0 1em; }
 .stage.is-started { padding-top: clamp(20px, 4vw, 40px); padding-bottom: clamp(36px, 6vw, 72px); }
 .stage.is-started .stage-kicker, .stage.is-started .stage-lede { display: none; }
 .stage.is-started h1 { font-size: clamp(1.5rem, 3.6vw, 2.2rem); max-width: none; margin-bottom: 18px; }
-.pres.wizard .progress { position: sticky; top: var(--hdr, 64px); z-index: 6; background: var(--petal); padding: 10px 0 12px; margin: -10px 0 0; }
+.pres.wizard .progress { position: sticky; top: var(--hdr, 64px); z-index: 6; background: var(--petal); padding: 10px 0 12px; margin: 0; }
 .event-card { position: relative; }
 .event-card.on::after { content: "✓"; position: absolute; top: 14px; right: 16px; width: 26px; height: 26px; border-radius: 50%; background: var(--rosa); color: #fff; display: grid; place-items: center; font-size: .9rem; font-weight: 700; }
 .song-row[hidden] { display: none; }
@@ -721,3 +721,5 @@ p { margin: 0 0 1em; }
 .vendor-row [hidden] { display: none; }
 .vendor-row .name-remove { position: absolute; top: 8px; right: 6px; }
 @media (max-width: 560px) { .vendor-row { grid-template-columns: 1fr; } }
+
+.pres .step legend, .pres .review h2 { scroll-margin-top: calc(var(--hdr, 64px) + 96px); }
